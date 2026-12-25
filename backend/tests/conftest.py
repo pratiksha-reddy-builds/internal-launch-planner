@@ -13,9 +13,11 @@ def reset_switches():
 
 @pytest.fixture
 def settings(tmp_path) -> Settings:
-    """Real demo-company data, with outbox and memory in a temporary folder and no token."""
+    """Real demo-company data; outbox, memory and checkpoints in a temporary folder; no token; no watcher."""
     return Settings(
         demo_company_dir=REPO_ROOT / "demo-company",
         outbox_dir=tmp_path / "outbox",
         memory_file=tmp_path / "memory" / "launches.json",
+        checkpoint_db=tmp_path / "checkpoints.sqlite",
+        watch=False,
     )
