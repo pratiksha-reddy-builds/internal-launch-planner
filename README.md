@@ -24,6 +24,7 @@ Built for The Gen Academy, Week 3: *Build Your AI Agent* (code track, LangChain 
 - [How we know it works](#how-we-know-it-works)
 - [Course build: data and boundaries](#course-build-data-and-boundaries)
 - [Open decisions](#open-decisions)
+- [Run locally](#run-locally)
 
 ## One-liner
 
@@ -315,3 +316,23 @@ Kept in the LangGraph store and read at the start of each run.
 - **Main LLM provider**, and whether the Fact-Checker uses Nebius or a second provider
 - **Chat channel in the demo:** Teams-style or Slack-style post format
 - **Stretch goal:** after launch, a Q&A helper that answers staff questions from the launch kit
+
+## Run locally
+
+Needs Python 3.11+ and Node 20+. Steps 1–6 of the build run without any API keys.
+
+```bash
+# Backend: http://127.0.0.1:8000/api/health
+cd backend
+python3 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+.venv/bin/pytest
+.venv/bin/uvicorn main:app --port 8000
+
+# Frontend: http://localhost:5173 (second terminal)
+cd frontend
+npm install
+npm run dev
+```
+
+From step 7, copy `.env.example` to `backend/.env` and fill in your own keys. `backend/.env` is gitignored.
