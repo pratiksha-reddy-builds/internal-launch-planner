@@ -1,0 +1,38 @@
+name,role,department,email,is_department_head,data_owner_of
+Ruth Adebayo,Chief Executive Officer,Executive,ruth.adebayo@ridgeline.example,true,
+Graham Ellery,Chief Financial Officer,Executive,graham.ellery@ridgeline.example,false,
+Mei-Lin Okafor,Chief Operating Officer,Executive,mei-lin.okafor@ridgeline.example,false,
+Dana Whitfield,Director of Fleet Operations,Fleet Operations,dana.whitfield@ridgeline.example,true,
+Luis Carvajal,Fleet Manager,Fleet Operations,luis.carvajal@ridgeline.example,false,
+Bridget Halloran,Maintenance Planner,Fleet Operations,bridget.halloran@ridgeline.example,false,
+Kwame Asante,Fuel Programme Coordinator,Fleet Operations,kwame.asante@ridgeline.example,false,fuel card records
+Petra Lindqvist,Driver Trainer,Fleet Operations,petra.lindqvist@ridgeline.example,false,
+Owen Brightwater,Senior Driver,Fleet Operations,owen.brightwater@ridgeline.example,false,
+Marcus Oyelaran,Head of Dispatch,Dispatch,marcus.oyelaran@ridgeline.example,true,
+Renee Dufresne,Route Planner,Dispatch,renee.dufresne@ridgeline.example,false,
+Tariq Haddad,Dispatcher,Dispatch,tariq.haddad@ridgeline.example,false,
+Hollis Varga,Dispatcher,Dispatch,hollis.varga@ridgeline.example,false,
+Helen Castellano,Finance Director,Finance,helen.castellano@ridgeline.example,true,budget spreadsheets
+Ingrid Sato,Financial Analyst,Finance,ingrid.sato@ridgeline.example,false,
+Desmond Achterberg,Accounts Payable Lead,Finance,desmond.achterberg@ridgeline.example,false,
+Farah Qureshi,Management Accountant,Finance,farah.qureshi@ridgeline.example,false,monthly finance pack
+Tomasz Brenner,Head of Procurement,Procurement,tomasz.brenner@ridgeline.example,true,supplier contracts
+Nadia Fontaine,Fuel Buyer,Procurement,nadia.fontaine@ridgeline.example,false,
+Elias Moreau,Procurement Analyst,Procurement,elias.moreau@ridgeline.example,false,
+Aisha Grant,Sales Director,Sales,aisha.grant@ridgeline.example,true,
+Connor Blackwood,Account Manager,Sales,connor.blackwood@ridgeline.example,false,
+Yasmin Delacroix,Account Manager,Sales,yasmin.delacroix@ridgeline.example,false,
+Ravi Talwar,Pricing Analyst,Sales,ravi.talwar@ridgeline.example,false,fuel surcharge table
+Colin Ferraro,Head of HR,HR,colin.ferraro@ridgeline.example,true,staff records
+Imogen Thackeray,Learning and Development Lead,HR,imogen.thackeray@ridgeline.example,false,training calendar
+Felix Abernathy,HR Advisor,HR,felix.abernathy@ridgeline.example,false,
+Sam Nakamura,IT Helpdesk Manager,IT Helpdesk,sam.nakamura@ridgeline.example,true,access request log
+Lena Kowalczyk,IT Support Analyst,IT Helpdesk,lena.kowalczyk@ridgeline.example,false,
+Dominic Reyes,IT Support Analyst,IT Helpdesk,dominic.reyes@ridgeline.example,false,
+Jordan Mbeki,Head of Data & Analytics,Data & Analytics,jordan.mbeki@ridgeline.example,true,
+Clara Voss,Data Engineer,Data & Analytics,clara.voss@ridgeline.example,false,EIA fuel price data
+Theo Ramaswamy,Data Engineer,Data & Analytics,theo.ramaswamy@ridgeline.example,false,SharePoint file loads
+Ngozi Eze,Analytics Engineer,Data & Analytics,ngozi.eze@ridgeline.example,false,FuelPulse dashboard
+Max Ostrowski,AI Engineer,Data & Analytics,max.ostrowski@ridgeline.example,false,Ask FuelPulse document library
+Bea Holmgren,BI Developer,Data & Analytics,bea.holmgren@ridgeline.example,false,
+Ade Lawal,Data Analyst,Data & Analytics,ade.lawal@ridgeline.example,false,

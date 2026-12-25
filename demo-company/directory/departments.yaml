@@ -1,0 +1,76 @@
+# Ridgeline Freight Co. departments (fictional demo data).
+# tech_level sets how plain announcements must be: low = no jargon at all.
+# uses lists what each department works with; the Desk Editor matches it
+# against the "Who uses this" section of a design doc.
+
+- name: Fleet Operations
+  head: Dana Whitfield
+  headcount: 240
+  mailing_list: fleet-ops@ridgeline.example
+  teams_channel: "#fleet-ops"
+  tech_level: low
+  uses: [fuel costs, fuel prices, routes, vehicle data, trip planning]
+
+- name: Dispatch
+  head: Marcus Oyelaran
+  headcount: 35
+  mailing_list: dispatch@ridgeline.example
+  teams_channel: "#dispatch"
+  tech_level: low
+  uses: [routes, delivery schedules, trip planning]
+
+- name: Finance
+  head: Helen Castellano
+  headcount: 18
+  mailing_list: finance@ridgeline.example
+  teams_channel: "#finance"
+  tech_level: medium
+  uses: [fuel costs, budgets, invoices, monthly reports, shared spreadsheets]
+
+- name: Procurement
+  head: Tomasz Brenner
+  headcount: 9
+  mailing_list: procurement@ridgeline.example
+  teams_channel: "#procurement"
+  tech_level: medium
+  uses: [fuel prices, fuel market news, supplier contracts, shared spreadsheets]
+
+- name: Sales
+  head: Aisha Grant
+  headcount: 30
+  mailing_list: sales@ridgeline.example
+  teams_channel: "#sales"
+  tech_level: low
+  uses: [customer quotes, fuel surcharges, fuel prices]
+
+- name: HR
+  head: Colin Ferraro
+  headcount: 12
+  mailing_list: hr@ridgeline.example
+  teams_channel: "#hr"
+  tech_level: low
+  uses: [staff records, training, shared spreadsheets]
+
+- name: Executive
+  head: Ruth Adebayo
+  headcount: 6
+  mailing_list: leadership@ridgeline.example
+  teams_channel: "#leadership"
+  tech_level: low
+  uses: [company KPIs, fuel costs, monthly reports]
+
+- name: IT Helpdesk
+  head: Sam Nakamura
+  headcount: 8
+  mailing_list: it-helpdesk@ridgeline.example
+  teams_channel: "#it-helpdesk"
+  tech_level: high
+  uses: [access requests, software support, accounts]
+
+- name: Data & Analytics
+  head: Jordan Mbeki
+  headcount: 7
+  mailing_list: data-team@ridgeline.example
+  teams_channel: "#data-team"
+  tech_level: high
+  uses: [data pipelines, dashboards, AI tools, fuel prices]
