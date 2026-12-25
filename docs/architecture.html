@@ -1,0 +1,546 @@
+<title>Internal Launch Planner</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: single reading column (~980px) of spec sections; diagrams break out full-width in scroll boxes. Single light theme by choice. */
+:root {
+  color-scheme: light;
+  --paper: #ffffff;
+  --ink: #1d2a33;
+  --muted: #5b6b75;
+  --line: #d5dde2;
+  --wash: #f3f6f8;
+  --accent: #0f6e78;      /* agents, read paths */
+  --accent-wash: #e4f2f3;
+  --gate: #b26a00;        /* human approval gates */
+  --gate-wash: #fdf1dc;
+  --write: #b8452f;       /* actions that change something */
+  --write-wash: #fbe9e4;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--paper); color: var(--ink);
+  font-family: var(--body); font-size: 15px; line-height: 1.6;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 40px 72px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 56px; }
+header { display: grid; gap: 14px; }
+.eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+h1 { font-family: var(--display); font-size: clamp(32px, 5vw, 46px); line-height: 1.08; margin: 0; text-wrap: balance; }
+h2 { font-family: var(--display); font-size: 26px; line-height: 1.2; margin: 0; text-wrap: balance; }
+h3 { font-size: 17px; margin: 0; }
+p { margin: 0; max-width: 68ch; }
+.lede { font-size: 17px; color: var(--muted); }
+.oneliner { border-left: 3px solid var(--accent); padding: 4px 0 4px 18px; font-size: 16px; max-width: 75ch; }
+section { display: grid; gap: 18px; }
+figure { margin: 0; display: grid; gap: 10px; }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); }
+.scroll svg { display: block; min-width: 900px; width: 100%; height: auto; font-family: var(--body); }
+figcaption { font-size: 13.5px; color: var(--muted); max-width: 80ch; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 13px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.sw { width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid; display: inline-block; }
+
+.agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+.agent { border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.agent header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.agent .step { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+.agent p { font-size: 14px; }
+.agent dl { margin: 0; display: grid; grid-template-columns: 76px 1fr; gap: 6px 10px; font-size: 13.5px; }
+.agent dt { color: var(--muted); font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; padding-top: 2px; }
+.agent dd { margin: 0; min-width: 0; }
+.agent.is-orch { grid-column: 1 / -1; background: var(--wash); }
+.agent.is-write { border-color: var(--write); }
+.tag { font-family: var(--mono); font-size: 11px; padding: 1px 7px; border-radius: 99px; white-space: nowrap; }
+.tag.read { background: var(--accent-wash); color: var(--accent); }
+.tag.write { background: var(--write-wash); color: var(--write); }
+.tag.gate { background: var(--gate-wash); color: var(--gate); }
+
+.tbl { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 640px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+th { font-family: var(--mono); font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 500; }
+td:first-child { font-weight: 600; white-space: nowrap; }
+
+pre { margin: 0; background: var(--wash); border-radius: 6px; padding: 16px 18px; overflow-x: auto; font-family: var(--mono); font-size: 13px; line-height: 1.55; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.two > * { min-width: 0; }
+ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70ch; }
+.note { font-size: 13.5px; color: var(--muted); }
+</style>
+
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Week 3 · Agent design · draft v0.2</div>
+  <h1>Internal Launch Planner</h1>
+  <p class="lede">A multi-agent system for a data and analytics team. When the team ships something new (a data source, an integration, a catalog tool, a new AI assistant capability), the agent turns the technical work into a reviewed announcement plan and a complete set of messages for the whole office.</p>
+  <p class="oneliner">My agent helps a <b>data team lead</b> announce a <b>new data capability</b> to the whole company from a <b>web app</b>, replacing days of rewriting design docs into plain English, working out who cares, and drafting emails, posts and how-to guides by hand. It reads the tickets, design docs and catalog entries, works out who is affected, and drafts every message on its own using <b>7 tools</b>. It hands off to the lead <b>to approve the audience, the plan, and anything that gets published</b>, and I'll know it works when a launch kit is ready in <b>under 15 minutes</b>, usable with light edits <b>8 times out of 10</b>.</p>
+</header>
+
+<section>
+  <h2>What it announces</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Kind of launch</th><th>Example</th><th>Who usually needs to hear</th></tr></thead>
+    <tbody>
+      <tr><td>New data source</td><td>A market pricing feed now lands in the warehouse daily</td><td>Pricing and trading analysts, report builders</td></tr>
+      <tr><td>New integration</td><td>SharePoint files now load into the warehouse automatically</td><td>Finance and operations teams who upload files today</td></tr>
+      <tr><td>New platform tool</td><td>A data catalog (e.g. DataHub) where anyone can search for data</td><td>Everyone who uses reports, plus data owners</td></tr>
+      <tr><td>New AI capability</td><td>The company AI assistant can now answer questions from approved data</td><td>The whole office, with extra guidance on safe use</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>How a run flows</h2>
+  <p>The orchestrator moves one launch through nine agents. The run pauses at three gates where the data team lead decides. Research and writing fan out in parallel. The critic sends drafts back when they are wrong or too technical, and nothing is posted or sent until Gate 3 is approved.</p>
+  <div class="legend">
+    <span><i class="sw" style="border-color:#0f6e78;background:#e4f2f3"></i>Agent (reads only)</span>
+    <span><i class="sw" style="border-color:#b26a00;background:#fdf1dc"></i>Human approval gate</span>
+    <span><i class="sw" style="border-color:#b8452f;background:#fbe9e4"></i>Changes something outside the app</span>
+    <span><i class="sw" style="border-color:#5b6b75;background:#fff;border-style:dashed"></i>Failure or retry path</span>
+  </div>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1100 505" role="img" aria-label="Agent flow: Launch Intake, Capability Analyst and Audience and Tier lead to Gate 1. Internal docs, policy and access check, and use-case finder run in parallel and feed the Comms Planner, then Gate 2. Content writers run in parallel and feed the Critic, which can loop back for up to two rewrites. Gate 3 precedes Launch Ops, the only step that publishes, and Adoption and Memory follows.">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2a33"/></marker>
+        <marker id="ahm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#5b6b75"/></marker>
+      </defs>
+
+      <rect x="20" y="16" width="1060" height="36" rx="5" fill="#f3f6f8" stroke="#d5dde2"/>
+      <text x="550" y="39" text-anchor="middle" font-size="13" fill="#1d2a33"><tspan font-weight="600">Orchestrator</tspan> · owns run state, picks the next step, retries failed tools, routes to a human</text>
+
+      <g font-size="13" fill="#1d2a33">
+        <rect x="20" y="122" width="130" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="85" y="146" text-anchor="middle" font-weight="600">Launch Intake</text>
+        <text x="85" y="164" text-anchor="middle" font-size="11" fill="#5b6b75">tickets · docs · PRs</text>
+
+        <rect x="200" y="122" width="130" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="265" y="146" text-anchor="middle" font-weight="600">Capability Analyst</text>
+        <text x="265" y="164" text-anchor="middle" font-size="11" fill="#5b6b75">tech → plain English</text>
+
+        <rect x="380" y="122" width="130" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="445" y="146" text-anchor="middle" font-weight="600">Audience + Tier</text>
+        <text x="445" y="164" text-anchor="middle" font-size="11" fill="#5b6b75">who is affected</text>
+
+        <polygon points="590,116 638,150 590,184 542,150" fill="#fdf1dc" stroke="#b26a00" stroke-width="1.5"/>
+        <text x="590" y="147" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b26a00">Gate 1</text>
+        <text x="590" y="161" text-anchor="middle" font-size="10.5" fill="#1d2a33">audience</text>
+
+        <rect x="680" y="92" width="160" height="40" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="760" y="116" text-anchor="middle" font-size="12">Internal Docs (RAG)</text>
+        <rect x="680" y="138" width="160" height="40" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="760" y="162" text-anchor="middle" font-size="12">Policy + Access Check</text>
+        <rect x="680" y="184" width="160" height="40" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="760" y="208" text-anchor="middle" font-size="12">Use-Case Finder</text>
+        <text x="760" y="82" text-anchor="middle" font-size="10.5" fill="#5b6b75">parallel</text>
+
+        <rect x="910" y="122" width="150" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="985" y="146" text-anchor="middle" font-weight="600">Comms Planner</text>
+        <text x="985" y="164" text-anchor="middle" font-size="11" fill="#5b6b75">message · channels · dates</text>
+      </g>
+
+      <g stroke="#1d2a33" stroke-width="1.3" fill="none" marker-end="url(#ah)">
+        <line x1="150" y1="150" x2="198" y2="150"/>
+        <line x1="330" y1="150" x2="378" y2="150"/>
+        <line x1="510" y1="150" x2="540" y2="150"/>
+        <path d="M638,150 L658,150 L658,112 L678,112"/>
+        <line x1="638" y1="150" x2="678" y2="158"/>
+        <path d="M638,150 L658,150 L658,204 L678,204"/>
+        <path d="M840,112 L875,112 L875,150 L908,150"/>
+        <line x1="840" y1="158" x2="908" y2="150"/>
+      </g>
+      <path d="M840,204 L875,204 L875,150" fill="none" stroke="#1d2a33" stroke-width="1.3"/>
+      <g font-size="10.5" fill="#5b6b75" text-anchor="middle">
+        <text x="175" y="142">facts</text>
+        <text x="355" y="142">capability</text>
+        <text x="891" y="142">evidence</text>
+      </g>
+
+      <line x1="85" y1="178" x2="85" y2="210" stroke="#5b6b75" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ahm)"/>
+      <text x="92" y="198" font-size="10.5" fill="#5b6b75">key fact missing</text>
+      <rect x="20" y="212" width="130" height="26" rx="13" fill="#fdf1dc" stroke="#b26a00" stroke-dasharray="4 3"/>
+      <text x="85" y="229" text-anchor="middle" font-size="11" fill="#1d2a33">ask the data team</text>
+
+      <path d="M985,178 L985,262 L80,262 L80,324" fill="none" stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah)"/>
+      <rect x="500" y="253" width="96" height="18" fill="#ffffff"/>
+      <text x="548" y="266" text-anchor="middle" font-size="10.5" fill="#5b6b75">draft plan</text>
+
+      <g font-size="13" fill="#1d2a33">
+        <polygon points="80,326 128,360 80,394 32,360" fill="#fdf1dc" stroke="#b26a00" stroke-width="1.5"/>
+        <text x="80" y="357" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b26a00">Gate 2</text>
+        <text x="80" y="371" text-anchor="middle" font-size="10.5">plan</text>
+
+        <rect x="180" y="304" width="180" height="34" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="270" y="325" text-anchor="middle" font-size="12">All-staff email · Teams post</text>
+        <rect x="180" y="342" width="180" height="34" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="270" y="363" text-anchor="middle" font-size="12">Intranet news · exec summary</text>
+        <rect x="180" y="380" width="180" height="34" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="270" y="401" text-anchor="middle" font-size="12">How-to guide · FAQ · helpdesk</text>
+        <text x="270" y="430" text-anchor="middle" font-size="10.5" fill="#5b6b75">Content Writers · parallel · by audience</text>
+
+        <rect x="420" y="332" width="140" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="490" y="356" text-anchor="middle" font-weight="600">Critic</text>
+        <text x="490" y="374" text-anchor="middle" font-size="11" fill="#5b6b75">facts · jargon · policy</text>
+
+        <polygon points="650,326 698,360 650,394 602,360" fill="#fdf1dc" stroke="#b26a00" stroke-width="1.5"/>
+        <text x="650" y="357" text-anchor="middle" font-size="11.5" font-weight="600" fill="#b26a00">Gate 3</text>
+        <text x="650" y="371" text-anchor="middle" font-size="10.5">publish</text>
+
+        <rect x="750" y="332" width="150" height="56" rx="5" fill="#fbe9e4" stroke="#b8452f" stroke-width="1.5"/>
+        <text x="825" y="356" text-anchor="middle" font-weight="600">Launch Ops</text>
+        <text x="825" y="374" text-anchor="middle" font-size="11" fill="#b8452f">post · email · invite</text>
+
+        <rect x="950" y="332" width="130" height="56" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.5"/>
+        <text x="1015" y="356" text-anchor="middle" font-weight="600">Adoption + Memory</text>
+        <text x="1015" y="374" text-anchor="middle" font-size="11" fill="#5b6b75">follow-up · learn</text>
+      </g>
+
+      <g stroke="#1d2a33" stroke-width="1.3" fill="none" marker-end="url(#ah)">
+        <path d="M128,360 L150,360 L150,321 L178,321"/>
+        <line x1="128" y1="360" x2="178" y2="359"/>
+        <path d="M128,360 L150,360 L150,397 L178,397"/>
+        <path d="M360,321 L390,321 L390,360 L418,360"/>
+        <line x1="360" y1="359" x2="418" y2="360"/>
+        <line x1="560" y1="360" x2="600" y2="360"/>
+        <line x1="698" y1="360" x2="748" y2="360"/>
+        <line x1="900" y1="360" x2="948" y2="360"/>
+      </g>
+      <path d="M360,397 L390,397 L390,360" fill="none" stroke="#1d2a33" stroke-width="1.3"/>
+      <path d="M490,332 L490,290 L270,290 L270,302" fill="none" stroke="#5b6b75" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#ahm)"/>
+      <text x="380" y="284" text-anchor="middle" font-size="10.5" fill="#5b6b75">rewrite with notes · max 2×</text>
+      <g font-size="10.5" fill="#5b6b75" text-anchor="middle">
+        <text x="580" y="352">checked</text>
+        <text x="723" y="352">approved</text>
+        <text x="924" y="352">sent</text>
+      </g>
+      <text x="580" y="410" text-anchor="middle" font-size="10.5" fill="#5b6b75">still failing → flagged</text>
+
+      <rect x="20" y="452" width="1060" height="36" rx="5" fill="#f3f6f8" stroke="#d5dde2"/>
+      <text x="550" y="475" text-anchor="middle" font-size="13" fill="#1d2a33"><tspan font-weight="600">Shared run state</tspan> · checkpointed after every step, so a paused run resumes exactly where it stopped</text>
+    </svg>
+    </div>
+    <figcaption>Each gate is a LangGraph interrupt: the run stops, the lead approves, edits or rejects, and the run resumes from the saved state. Rejecting sends the run back to the agent before the gate with the lead's note. Memory is read again at the start of the next launch.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>System architecture</h2>
+  <p>Four layers. The web app only talks to the API. The agent graph is the only thing that calls tools and models, and write tools can only be reached after Gate 3. For the course build, every company system is a mock connector over a fictional company's files, with the same interface a real connector would have.</p>
+  <figure>
+    <div class="scroll">
+    <svg viewBox="0 0 1000 500" role="img" aria-label="System layers: the React launch console talks to a FastAPI service, which runs the LangGraph agent graph. The graph saves state to a checkpointer and long-term store, calls read tools freely, calls write tools only after Gate 3, and sends prompts to Nebius, the main LLM and a separate critic model.">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d2a33"/></marker>
+      </defs>
+      <rect x="40" y="20" width="920" height="70" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
+      <text x="60" y="43" font-size="13" font-weight="600" fill="#1d2a33">Launch console · React web app</text>
+      <g font-size="12" fill="#1d2a33" text-anchor="middle">
+        <rect x="60" y="54" width="170" height="24" rx="12" fill="#f3f6f8" stroke="#d5dde2"/><text x="145" y="70">Describe the launch</text>
+        <rect x="245" y="54" width="150" height="24" rx="12" fill="#f3f6f8" stroke="#d5dde2"/><text x="320" y="70">Live agent trace</text>
+        <rect x="410" y="54" width="140" height="24" rx="12" fill="#fdf1dc" stroke="#b26a00"/><text x="480" y="70">Approval cards</text>
+        <rect x="565" y="54" width="160" height="24" rx="12" fill="#f3f6f8" stroke="#d5dde2"/><text x="645" y="70">Launch kit viewer</text>
+      </g>
+      <g stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah2)">
+        <line x1="200" y1="90" x2="200" y2="128"/>
+        <line x1="500" y1="130" x2="500" y2="92"/>
+        <line x1="800" y1="90" x2="800" y2="128"/>
+      </g>
+      <g font-size="11" fill="#5b6b75">
+        <text x="208" y="114">start run</text>
+        <text x="508" y="114">streams each step (SSE)</text>
+        <text x="808" y="114">approve / edit / reject</text>
+      </g>
+      <rect x="40" y="130" width="920" height="46" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
+      <text x="60" y="158" font-size="13" fill="#1d2a33"><tspan font-weight="600">FastAPI</tspan><tspan fill="#5b6b75" font-family="IBM Plex Mono, monospace" font-size="12">   POST /runs · GET /runs/{id}/stream · POST /runs/{id}/resume</tspan></text>
+      <line x1="300" y1="176" x2="300" y2="214" stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah2)"/>
+      <text x="308" y="200" font-size="11" fill="#5b6b75">invoke / resume a run</text>
+      <rect x="40" y="216" width="560" height="96" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.8"/>
+      <text x="60" y="240" font-size="13" font-weight="600" fill="#1d2a33">LangGraph agent graph</text>
+      <text x="60" y="258" font-size="11.5" fill="#5b6b75">Orchestrator + 9 agents · 3 interrupt gates · parallel fan-out</text>
+      <text x="60" y="290" font-size="11.5" fill="#1d2a33">Intake → Analyst → Audience ◆ → Research ×3 → Planner ◆ → Writers ↺ Critic ◆ → Ops</text>
+      <rect x="680" y="216" width="280" height="42" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
+      <text x="694" y="235" font-size="12.5" font-weight="600" fill="#1d2a33">Checkpointer (SQLite)</text>
+      <text x="694" y="251" font-size="11" fill="#5b6b75">run state per thread, for pause + resume</text>
+      <rect x="680" y="270" width="280" height="42" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
+      <text x="694" y="289" font-size="12.5" font-weight="600" fill="#1d2a33">Long-term store</text>
+      <text x="694" y="305" font-size="11" fill="#5b6b75">past launches, lead's edits, glossary, voice</text>
+      <g stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah2)">
+        <line x1="600" y1="237" x2="678" y2="237"/>
+        <line x1="600" y1="291" x2="678" y2="291"/>
+      </g>
+      <g font-size="10.5" fill="#5b6b75" text-anchor="middle">
+        <text x="639" y="230">saves</text>
+        <text x="639" y="284">recalls</text>
+      </g>
+      <g stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah2)">
+        <line x1="155" y1="312" x2="155" y2="350"/>
+        <line x1="425" y1="312" x2="425" y2="350" stroke="#b8452f"/>
+        <line x1="590" y1="312" x2="590" y2="350"/>
+      </g>
+      <g font-size="11" fill="#5b6b75">
+        <text x="163" y="336">any time</text>
+        <text x="433" y="336" fill="#b8452f">only after Gate 3</text>
+        <text x="598" y="336">prompts</text>
+      </g>
+      <rect x="40" y="352" width="230" height="130" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.3"/>
+      <text x="54" y="374" font-size="12.5" font-weight="600" fill="#0f6e78">Read tools</text>
+      <g font-size="11.5" fill="#1d2a33">
+        <text x="54" y="396">Tickets: the launch epic</text>
+        <text x="54" y="414">Wiki: design docs, policies</text>
+        <text x="54" y="432">GitHub: pull requests</text>
+        <text x="54" y="450">Data catalog: owners, lineage</text>
+        <text x="54" y="468">Directory: departments, roles</text>
+      </g>
+      <rect x="290" y="352" width="270" height="130" rx="5" fill="#fbe9e4" stroke="#b8452f" stroke-width="1.3"/>
+      <text x="304" y="374" font-size="12.5" font-weight="600" fill="#b8452f">Write tools (need approval)</text>
+      <g font-size="11.5" fill="#1d2a33">
+        <text x="304" y="396">Wiki: publish how-to + FAQ page</text>
+        <text x="304" y="414">Teams / Slack: schedule the post</text>
+        <text x="304" y="432">Email: create all-staff draft</text>
+        <text x="304" y="450">Calendar: training + office hours</text>
+        <text x="304" y="468">Tickets: follow-up tasks</text>
+      </g>
+      <rect x="580" y="352" width="380" height="130" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
+      <text x="594" y="374" font-size="12.5" font-weight="600" fill="#1d2a33">Models + tracing</text>
+      <g font-size="11.5" fill="#1d2a33">
+        <text x="594" y="396">Nebius Token Factory: classify, score audiences</text>
+        <text x="594" y="414">Main LLM: plan, research synthesis, writing</text>
+        <text x="594" y="432">Critic: a different model from the writer</text>
+        <text x="594" y="450">Embeddings + Pinecone: internal docs search</text>
+        <text x="594" y="468">LangSmith: traces for every run + evals</text>
+      </g>
+    </svg>
+    </div>
+    <figcaption>Read tools cover the five places launch facts live today. The catalog's lineage is what lets the agent work out which departments use the data that changed.</figcaption>
+  </figure>
+</section>
+
+<section>
+  <h2>What each agent does</h2>
+  <p>Every agent returns structured output (a typed schema), never free text, so the next agent and the critic can check it.</p>
+  <div class="agents">
+
+    <article class="agent is-orch">
+      <header><h3>Orchestrator</h3><span class="step">supervisor</span></header>
+      <p>Owns the run. Decides the next step from the state, sends parallel work out and collects it, counts retries, and turns repeated failures into a question for the lead instead of a crash.</p>
+      <dl>
+        <dt>Reads</dt><dd>The whole run state, error log, retry counts</dd>
+        <dt>Writes</dt><dd>Status, next step, error notes shown in the live trace</dd>
+        <dt>Rule</dt><dd>Never skips a gate. Never calls a write tool itself.</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>1 · Launch Intake</h3><span class="tag read">read</span></header>
+      <p>Starts from a short form ("what launched, which ticket") and gathers the facts from wherever they live.</p>
+      <dl>
+        <dt>Tools</dt><dd>Ticket epic and stories, wiki design doc, pull requests, catalog entry for new datasets</dd>
+        <dt>Output</dt><dd>Fact sheet: what it is, go-live date, owner, how to get access, refresh schedule, known limits</dd>
+        <dt>Failure</dt><dd>A key fact is missing (e.g. no access process written down): asks the data team one specific question instead of guessing</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>2 · Capability Analyst</h3><span class="tag read">read</span></header>
+      <p>Translates the technical change into what people can now do. "Pricing feed loads to the warehouse daily" becomes "pricing analysts can compare daily market prices in their dashboards without asking for a file."</p>
+      <dl>
+        <dt>Output</dt><dd>Plain-English capability, before vs after, prerequisites (access, licence, training), limits</dd>
+        <dt>Rule</dt><dd>Keeps the technical facts attached so the critic can check the plain version against them</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>3 · Audience + Tier</h3><span class="tag gate">Gate 1</span></header>
+      <p>Works out who is affected and how loudly to announce. Uses catalog lineage (which reports and teams use this data) and the directory (which departments those people sit in).</p>
+      <dl>
+        <dt>Tiers</dt><dd>1: whole company · 2: specific departments · 3: technical teams only</dd>
+        <dt>Memory</dt><dd>Reads past corrections ("finance always wants a separate note")</dd>
+        <dt>Gate 1</dt><dd>Lead approves the audiences and tier before any writing starts</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>4a · Internal Docs</h3><span class="tag read">read</span></header>
+      <p>Retrieval (RAG) over the team's wiki, past announcements and glossary. Finds existing guides to link, the names people already use, and how similar launches were explained before.</p>
+      <dl>
+        <dt>Tools</dt><dd>Pinecone search over chunked internal docs</dd>
+        <dt>Failure</dt><dd>No match: notes that a how-to guide must be written from scratch</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>4b · Policy + Access Check</h3><span class="tag read">read</span></header>
+      <p>Checks the launch against data and AI policies: who is allowed to see this data, whether it contains personal or restricted data, and what the safe-use rules are for an AI capability.</p>
+      <dl>
+        <dt>Output</dt><dd>Allowed audiences, required caveats, the correct access-request route</dd>
+        <dt>Why</dt><dd>Stops an all-staff email from promising data that only some roles can see</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>4c · Use-Case Finder</h3><span class="tag read">read</span></header>
+      <p>Writes two or three concrete "here's what you can do now" examples per audience, grounded in the reports and questions those teams already have.</p>
+      <dl>
+        <dt>Output</dt><dd>Use cases per department, each tied to a real report or question</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>5 · Comms Planner</h3><span class="tag gate">Gate 2</span></header>
+      <p>Builds the plan: one core message, three supporting points, a "what's in it for you" line per audience, the channels for each tier, and the dates.</p>
+      <dl>
+        <dt>Timeline</dt><dd>T−5 preview to department heads · T−2 helpdesk briefed · T0 announce · T+3 training · T+14 adoption check</dd>
+        <dt>Gate 2</dt><dd>Lead approves or edits the message, channels and dates before any content is written</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>6 · Content Writers</h3><span class="tag read">draft only</span></header>
+      <p>One writer per piece, run in parallel. Which pieces get written depends on the tier. Every claim cites the fact sheet line it came from.</p>
+      <dl>
+        <dt>Pieces</dt><dd>All-staff email, Teams or Slack post, intranet news story, one-paragraph exec summary, how-to guide, FAQ, helpdesk brief, training invite</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>7 · Critic</h3><span class="tag read">read</span></header>
+      <p>Checks each piece three ways: facts match the source docs, the language suits the audience, and nothing breaks policy. Also checks names, dates and links match across pieces.</p>
+      <dl>
+        <dt>Examples</dt><dd>"All-staff email says <i>schema</i> and <i>dbt model</i>" → too technical. "Says everyone can access it, but the policy check limits it to two departments" → wrong.</dd>
+        <dt>Loop</dt><dd>Max 2 rewrites, then reaches Gate 3 with the problem highlighted</dd>
+      </dl>
+    </article>
+
+    <article class="agent is-write">
+      <header><h3>8 · Launch Ops</h3><span class="tag write">write</span></header>
+      <p>The only agent that changes anything, and only for items the lead approved at Gate 3. Shows a dry-run preview first.</p>
+      <dl>
+        <dt>Actions</dt><dd>Publish the wiki how-to page, schedule the Teams post, create the all-staff email as a draft, book training and office hours, open follow-up tickets</dd>
+        <dt>Safety</dt><dd>Email is created as a draft for a human to send. Idempotency keys so a retry never posts twice.</dd>
+      </dl>
+    </article>
+
+    <article class="agent">
+      <header><h3>9 · Adoption + Memory</h3><span class="tag read">store</span></header>
+      <p>Saves the launch, the lead's edits and the final messages. At T+14 it reads adoption signals (page views, access requests, repeated questions) and drafts a follow-up or FAQ update for approval.</p>
+      <dl>
+        <dt>Enables</dt><dd>Consistent voice, better audience guesses, and "third catalog update this quarter, so bundle it into a monthly digest"</dd>
+      </dl>
+    </article>
+
+  </div>
+</section>
+
+<section>
+  <h2>State and memory</h2>
+  <div class="two">
+    <div style="display:grid;gap:12px">
+      <h3>Run state (short-term)</h3>
+      <p class="note">One state object per launch, checkpointed after every step. Lists filled by parallel agents use merge reducers so results don't overwrite each other.</p>
+<pre>LaunchState
+  run_id, launch_type, go_live_date
+  sources        list[SourceDoc]
+  fact_sheet     FactSheet
+  capability     Capability
+  audiences      list[Audience]    # + tier, reason
+  research       Research          # docs, policy, use cases
+  plan           CommsPlan
+  pieces         dict[piece_id, Draft]
+  critic_reports dict[piece_id, Report]
+  approvals      list[Approval]    # gate, decision, note
+  actions_log    list[Action]
+  errors         list[ErrorNote]
+  retries        dict[step, int]
+  status</pre>
+    </div>
+    <div style="display:grid;gap:12px">
+      <h3>Long-term memory (across launches)</h3>
+      <p class="note">Kept in the LangGraph store and read at the start of each run.</p>
+      <ul>
+        <li><b>Launch history:</b> what was announced, to whom, and when</li>
+        <li><b>Lead's corrections:</b> audience and tier changes at Gate 1, used as examples next time</li>
+        <li><b>Voice and style:</b> edits made at Gate 3, summarised into style notes</li>
+        <li><b>Glossary:</b> approved names for tools and datasets, and banned jargon per audience</li>
+        <li><b>Adoption results:</b> which channels actually drove usage</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Human approval gates</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Gate</th><th>When</th><th>Lead sees</th><th>Lead can</th></tr></thead>
+    <tbody>
+      <tr><td>Gate 1 · Audience</td><td>Before research and writing</td><td>Capability summary, audiences, tier, reasons</td><td>Approve, add or remove departments, change tier</td></tr>
+      <tr><td>Gate 2 · Plan</td><td>Before writing</td><td>Core message, audience lines, channels, dates</td><td>Approve, edit any field, send back with a note</td></tr>
+      <tr><td>Gate 3 · Publish</td><td>Before anything is posted</td><td>Each piece with critic results, plus a dry run of every action</td><td>Approve per item, edit text, reject an action</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>When something breaks</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Failure</th><th>What the agent does</th></tr></thead>
+    <tbody>
+      <tr><td>A source system times out</td><td>Retries 3× with back-off, then continues with the other sources and asks the lead for the missing piece</td></tr>
+      <tr><td>Key fact missing</td><td>Asks the data team one specific question (go-live date, access route) and waits</td></tr>
+      <tr><td>Sources disagree</td><td>Shows both values to the lead instead of picking one</td></tr>
+      <tr><td>Policy check fails or is unavailable</td><td>Narrows the audience to the data team and marks the plan "policy not confirmed"</td></tr>
+      <tr><td>Model returns invalid output</td><td>Re-asks once with the validation error, then falls back to another model</td></tr>
+      <tr><td>Critic still fails after 2 rewrites</td><td>Sends the piece to Gate 3 with the problem highlighted</td></tr>
+      <tr><td>A publish action fails</td><td>Nothing is retried blindly; the lead sees the error and the action stays unticked</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section class="two">
+  <div style="display:grid;gap:12px">
+    <h2>Never does</h2>
+    <ul>
+      <li>Post, publish, send or book anything without Gate 3 approval</li>
+      <li>Send email itself (it creates drafts only)</li>
+      <li>Announce data to people the policy check excludes</li>
+      <li>Include personal data, credentials or connection details in any message</li>
+      <li>Claim something no source document supports</li>
+    </ul>
+  </div>
+  <div style="display:grid;gap:12px">
+    <h2>How we know it works</h2>
+    <ul>
+      <li><b>Main measure:</b> launch kit usable with light edits on 8 of 10 launches, in under 15 minutes</li>
+      <li><b>Plain-language score:</b> all-staff pieces pass a reading-level and jargon check</li>
+      <li><b>Critic catch rate:</b> plant wrong facts, jargon and policy breaks in drafts and check the critic catches them</li>
+      <li><b>Recovery:</b> scripted failures for each tool either finish the run or hand off cleanly</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Course build: data and boundaries</h2>
+  <ul>
+    <li><b>Fictional company.</b> A made-up mid-size company with invented tickets, design docs, policies, catalog entries and a staff directory. No real company documents or systems.</li>
+    <li><b>Three demo launches:</b> a new market pricing data source, a file-sharing integration, and a new AI assistant capability.</li>
+    <li><b>Mock connectors</b> with the same interface as real ones, so a real ticketing, wiki or chat connector could replace each later.</li>
+  </ul>
+</section>
+
+<section>
+  <h2>Open decisions</h2>
+  <ul>
+    <li><b>Main LLM provider</b>, and whether the critic uses Nebius or a second provider</li>
+    <li><b>Chat channel in the demo:</b> Teams-style or Slack-style post format</li>
+    <li><b>Stretch goal:</b> after launch, a Q&amp;A helper that answers staff questions from the launch kit</li>
+  </ul>
+</section>
+
+</div>
