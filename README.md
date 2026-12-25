@@ -5,7 +5,7 @@ A multi-agent system for a data and analytics team. When the team ships somethin
 Built for The Gen Academy, Week 3: *Build Your AI Agent* (code track, LangChain + LangGraph).
 
 > **Status:** design complete (draft v0.2). Build in progress.
-> The same design with drawn diagrams is in [`docs/architecture.html`](docs/architecture.html).
+> The full design page is in [`docs/architecture.html`](docs/architecture.html) (open it in a browser), with a screenshot at [`docs/images/design-page.png`](docs/images/design-page.png).
 
 ## Contents
 
@@ -38,6 +38,11 @@ My agent helps a **data team lead** announce a **new data capability** to the wh
 ## How a run flows
 
 The orchestrator moves one launch through nine agents. The run pauses at three gates where the data team lead decides. Research and writing fan out in parallel. The critic sends drafts back when they are wrong or too technical, and nothing is posted or sent until Gate 3 is approved.
+
+![Run flow: nine agents, three human approval gates, parallel research and writing, and a critic rewrite loop](docs/images/run-flow.png)
+
+<details>
+<summary>Editable Mermaid version</summary>
 
 ```mermaid
 flowchart LR
@@ -76,11 +81,18 @@ flowchart LR
     g3 -- approved --> ops -- sent --> memory
 ```
 
+</details>
+
 Each gate is a LangGraph interrupt: the run stops, the lead approves, edits or rejects, and the run resumes from the saved state. Rejecting sends the run back to the agent before the gate with the lead's note. An **orchestrator** owns the run state, picks the next step, retries failed tools and routes to a human. The **shared run state** is checkpointed after every step, so a paused run resumes exactly where it stopped. Memory is read again at the start of the next launch.
 
 ## System architecture
 
 Four layers. The web app only talks to the API. The agent graph is the only thing that calls tools and models, and write tools can only be reached after Gate 3. For the course build, every company system is a mock connector over a fictional company's files, with the same interface a real connector would have.
+
+![System architecture: React web app, FastAPI, LangGraph agent graph with checkpointer and long-term store, read tools, approval-gated write tools, and models](docs/images/system-architecture.png)
+
+<details>
+<summary>Editable Mermaid version</summary>
 
 ```mermaid
 flowchart TB
@@ -107,6 +119,8 @@ flowchart TB
     graph -- "only after Gate 3" --> write
     graph -- prompts --> models
 ```
+
+</details>
 
 Read tools cover the five places launch facts live today. The catalog's lineage is what lets the agent work out which departments use the data that changed. The critic deliberately runs on a different model from the writers so it does not simply agree with its own wording. High-volume classification goes to Nebius, which also covers the course's Nebius requirement.
 
