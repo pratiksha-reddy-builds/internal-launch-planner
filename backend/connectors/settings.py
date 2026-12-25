@@ -20,6 +20,7 @@ class Settings(BaseModel):
     fuelpulse_repo: str = "pratiksha-reddy-builds/FuelPulse-Barrel-to-Pump"
     demo_company_dir: Path = REPO_ROOT / "demo-company"
     outbox_dir: Path = BACKEND_DIR / "var" / "outbox"
+    memory_file: Path = BACKEND_DIR / "var" / "memory" / "launches.json"
 
 
 def load_settings(env_file: Path = BACKEND_DIR / ".env") -> Settings:
