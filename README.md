@@ -1,15 +1,18 @@
-# Internal Launch Planner
+# Newsroom
+
+**The multi-agent launch desk for data teams.**
 
 A multi-agent system for a data and analytics team. When the team ships something new (a data source, an integration, a data catalog, a new AI assistant capability), the agent turns the technical work into a reviewed announcement plan and a complete set of messages for the whole office.
 
 Built for The Gen Academy, Week 3: *Build Your AI Agent* (code track, LangChain + LangGraph).
 
-> **Status:** design complete (draft v0.2). Build in progress.
+> **Status:** design complete (draft v0.3). Build in progress.
 > The full design page is in [`docs/architecture.html`](docs/architecture.html) (open it in a browser), with a screenshot at [`docs/images/design-page.png`](docs/images/design-page.png).
 
 ## Contents
 
 - [One-liner](#one-liner)
+- [The newsroom](#the-newsroom)
 - [What it announces](#what-it-announces)
 - [How a run flows](#how-a-run-flows)
 - [System architecture](#system-architecture)
@@ -24,7 +27,27 @@ Built for The Gen Academy, Week 3: *Build Your AI Agent* (code track, LangChain 
 
 ## One-liner
 
-My agent helps a **data team lead** announce a **new data capability** to the whole company from a **web app**, replacing days of rewriting design docs into plain English, working out who cares, and drafting emails, posts and how-to guides by hand. It reads the tickets, design docs and catalog entries, works out who is affected, and drafts every message on its own using **7 tools**. It hands off to the lead **to approve the audience, the plan, and anything that gets published**, and I'll know it works when a launch kit is ready in **under 15 minutes**, usable with light edits **8 times out of 10**.
+Newsroom helps a **data team lead** announce a **new data capability** to the whole company from a **web app**, replacing days of rewriting design docs into plain English, working out who cares, and drafting emails, posts and how-to guides by hand. It reads the tickets, design docs and catalog entries, works out who is affected, and drafts every message on its own using **7 tools**. It hands off to the lead **to approve the audience, the plan, and anything that gets published**, and I'll know it works when a launch kit is ready in **under 15 minutes**, usable with light edits **8 times out of 10**.
+
+## The newsroom
+
+Newsroom works like a real newsroom. Every time the data team ships something, a team of agents reports, researches, writes and fact-checks the story. The data team lead is the editor-in-chief and signs off at three points before anything is published.
+
+| Newsroom role | Agent's job |
+|---|---|
+| Managing Editor | Orchestrator: runs the desk, assigns the next step, handles failures |
+| Reporter | Launch Intake: gathers the facts from tickets, docs, pull requests and the catalog |
+| Beat Analyst | Capability Analyst: works out what the story is, in plain English |
+| Desk Editor | Audience + Tier: decides who the story is for and how big it runs |
+| Researchers | Docs, Policy and Use-Case researchers, working in parallel |
+| Assignment Editor | Comms Planner: the message, channels and dates |
+| Writers | Content Writers: email, chat post, intranet story, how-to, FAQ, helpdesk brief |
+| Fact-Checker | Critic: checks facts, jargon and policy, and sends drafts back |
+| **Editor-in-Chief** | **You, the data team lead, at the three approval gates** |
+| Publisher | Launch Ops: the only agent that posts, books or files anything |
+| Archivist | Adoption + Memory: remembers every story and drafts follow-ups |
+
+In the code, each agent keeps its descriptive name (for example `intake_agent`, `critic_agent`) so the code reads clearly on its own.
 
 ## What it announces
 
@@ -37,9 +60,9 @@ My agent helps a **data team lead** announce a **new data capability** to the wh
 
 ## How a run flows
 
-The orchestrator moves one launch through nine agents. The run pauses at three gates where the data team lead decides. Research and writing fan out in parallel. The critic sends drafts back when they are wrong or too technical, and nothing is posted or sent until Gate 3 is approved.
+The Managing Editor moves one launch through nine agents. The run pauses at three gates where the editor-in-chief (the data team lead) decides. Research and writing fan out in parallel. The Fact-Checker sends drafts back when they are wrong or too technical, and nothing is posted or sent until Gate 3 is approved.
 
-![Run flow: nine agents, three human approval gates, parallel research and writing, and a critic rewrite loop](docs/images/run-flow.png)
+![Newsroom run flow: nine agents, three human approval gates, parallel research and writing, and a Fact-Checker rewrite loop](docs/images/run-flow.png)
 
 <details>
 <summary>Editable Mermaid version</summary>
@@ -51,23 +74,23 @@ flowchart LR
     classDef write fill:#fbe9e4,stroke:#b8452f,color:#1d2a33
     classDef human fill:#fdf1dc,stroke:#b26a00,stroke-dasharray:4 3,color:#1d2a33
 
-    intake[Launch Intake<br/>tickets · docs · PRs]:::agent
+    intake[Reporter<br/>launch intake]:::agent
     ask([Ask the data team]):::human
-    analyst[Capability Analyst<br/>tech → plain English]:::agent
-    audience[Audience + Tier<br/>who is affected]:::agent
+    analyst[Beat Analyst<br/>tech → plain English]:::agent
+    audience[Desk Editor<br/>audience + tier]:::agent
     g1{Gate 1<br/>audience}:::gate
-    docs[Internal Docs RAG]:::agent
-    policy[Policy + Access Check]:::agent
-    usecase[Use-Case Finder]:::agent
-    planner[Comms Planner<br/>message · channels · dates]:::agent
+    docs[Docs Researcher RAG]:::agent
+    policy[Policy Researcher]:::agent
+    usecase[Use-Case Researcher]:::agent
+    planner[Assignment Editor<br/>message · channels · dates]:::agent
     g2{Gate 2<br/>plan}:::gate
     w1[All-staff email · Teams post]:::agent
     w2[Intranet news · exec summary]:::agent
     w3[How-to guide · FAQ · helpdesk]:::agent
-    critic[Critic<br/>facts · jargon · policy]:::agent
+    critic[Fact-Checker<br/>facts · jargon · policy]:::agent
     g3{Gate 3<br/>publish}:::gate
-    ops[Launch Ops<br/>post · email draft · invite]:::write
-    memory[Adoption + Memory<br/>follow-up · learn]:::agent
+    ops[Publisher<br/>post · email draft · invite]:::write
+    memory[Archivist<br/>memory · follow-up]:::agent
 
     intake -- facts --> analyst
     intake -. key fact missing .-> ask
@@ -83,7 +106,7 @@ flowchart LR
 
 </details>
 
-Each gate is a LangGraph interrupt: the run stops, the lead approves, edits or rejects, and the run resumes from the saved state. Rejecting sends the run back to the agent before the gate with the lead's note. An **orchestrator** owns the run state, picks the next step, retries failed tools and routes to a human. The **shared run state** is checkpointed after every step, so a paused run resumes exactly where it stopped. Memory is read again at the start of the next launch.
+Each gate is a LangGraph interrupt: the run stops, the editor-in-chief approves, edits or rejects, and the run resumes from the saved state. Rejecting sends the run back to the agent before the gate with the lead's note. The **Managing Editor** (orchestrator) owns the run state, picks the next step, retries failed tools and routes to a human. The **shared run state** is checkpointed after every step, so a paused run resumes exactly where it stopped. Memory is read again at the start of the next launch.
 
 ## System architecture
 
@@ -100,14 +123,14 @@ flowchart TB
     classDef write fill:#fbe9e4,stroke:#b8452f,color:#1d2a33
     classDef plain fill:#ffffff,stroke:#1d2a33,color:#1d2a33
 
-    ui["<b>Launch console · React web app</b><br/>Describe the launch · Live agent trace · Approval cards · Launch kit viewer"]:::plain
+    ui["<b>Newsroom · React web app</b><br/>Describe the launch · Live agent trace · Approval cards · Launch kit viewer"]:::plain
     api["<b>FastAPI</b><br/>POST /runs · GET /runs/{id}/stream · POST /runs/{id}/resume"]:::plain
-    graph["<b>LangGraph agent graph</b><br/>Orchestrator + 9 agents · 3 interrupt gates · parallel fan-out"]:::core
+    graph["<b>LangGraph agent graph</b><br/>Managing Editor + 9 agents · 3 interrupt gates · parallel fan-out"]:::core
     ckpt["<b>Checkpointer (SQLite)</b><br/>run state per thread, for pause + resume"]:::plain
     store["<b>Long-term store</b><br/>past launches, lead's edits, glossary, voice"]:::plain
     read["<b>Read tools</b><br/>Tickets: the launch epic<br/>Wiki: design docs, policies<br/>GitHub: pull requests<br/>Data catalog: owners, lineage<br/>Directory: departments, roles"]:::core
     write["<b>Write tools (need approval)</b><br/>Wiki: publish how-to + FAQ page<br/>Teams / Slack: schedule the post<br/>Email: create all-staff draft<br/>Calendar: training + office hours<br/>Tickets: follow-up tasks"]:::write
-    models["<b>Models + tracing</b><br/>Nebius Token Factory: classify, score audiences<br/>Main LLM: plan, research synthesis, writing<br/>Critic: a different model from the writer<br/>Embeddings + Pinecone: internal docs search<br/>LangSmith: traces for every run + evals"]:::plain
+    models["<b>Models + tracing</b><br/>Nebius Token Factory: classify, score audiences<br/>Main LLM: plan, research synthesis, writing<br/>Fact-Checker: a different model from the writers<br/>Embeddings + Pinecone: internal docs search<br/>LangSmith: traces for every run + evals"]:::plain
 
     ui -- "start run" --> api
     api -- "streams each step (SSE)" --> ui
@@ -122,13 +145,13 @@ flowchart TB
 
 </details>
 
-Read tools cover the five places launch facts live today. The catalog's lineage is what lets the agent work out which departments use the data that changed. The critic deliberately runs on a different model from the writers so it does not simply agree with its own wording. High-volume classification goes to Nebius, which also covers the course's Nebius requirement.
+Read tools cover the five places launch facts live today. The catalog's lineage is what lets the agent work out which departments use the data that changed. The Fact-Checker deliberately runs on a different model from the writers so it does not simply agree with its own wording. High-volume classification goes to Nebius, which also covers the course's Nebius requirement.
 
 ## What each agent does
 
-Every agent returns structured output (a typed schema), never free text, so the next agent and the critic can check it.
+Every agent returns structured output (a typed schema), never free text, so the next agent and the Fact-Checker can check it.
 
-### Orchestrator (supervisor)
+### Managing Editor (orchestrator)
 
 Owns the run. Decides the next step from the state, sends parallel work out and collects it, counts retries, and turns repeated failures into a question for the lead instead of a crash.
 
@@ -136,7 +159,7 @@ Owns the run. Decides the next step from the state, sends parallel work out and 
 - **Writes:** status, next step, error notes shown in the live trace
 - **Rule:** never skips a gate; never calls a write tool itself
 
-### 1 · Launch Intake (read)
+### 1 · Reporter (Launch Intake · read)
 
 Starts from a short form ("what launched, which ticket") and gathers the facts from wherever they live.
 
@@ -144,14 +167,14 @@ Starts from a short form ("what launched, which ticket") and gathers the facts f
 - **Output:** fact sheet: what it is, go-live date, owner, how to get access, refresh schedule, known limits
 - **Failure:** a key fact is missing (e.g. no access process written down): asks the data team one specific question instead of guessing
 
-### 2 · Capability Analyst (read)
+### 2 · Beat Analyst (Capability Analyst · read)
 
 Translates the technical change into what people can now do. "Pricing feed loads to the warehouse daily" becomes "pricing analysts can compare daily market prices in their dashboards without asking for a file."
 
 - **Output:** plain-English capability, before vs after, prerequisites (access, licence, training), limits
-- **Rule:** keeps the technical facts attached so the critic can check the plain version against them
+- **Rule:** keeps the technical facts attached so the Fact-Checker can check the plain version against them
 
-### 3 · Audience + Tier (Gate 1)
+### 3 · Desk Editor (Audience + Tier · Gate 1)
 
 Works out who is affected and how loudly to announce. Uses catalog lineage (which reports and teams use this data) and the directory (which departments those people sit in).
 
@@ -159,54 +182,54 @@ Works out who is affected and how loudly to announce. Uses catalog lineage (whic
 - **Memory:** reads past corrections ("finance always wants a separate note")
 - **Gate 1:** lead approves the audiences and tier before any writing starts
 
-### 4a · Internal Docs (read)
+### 4a · Docs Researcher (Internal Docs · read)
 
 Retrieval (RAG) over the team's wiki, past announcements and glossary. Finds existing guides to link, the names people already use, and how similar launches were explained before.
 
 - **Tools:** Pinecone search over chunked internal docs
 - **Failure:** no match: notes that a how-to guide must be written from scratch
 
-### 4b · Policy + Access Check (read)
+### 4b · Policy Researcher (Policy + Access · read)
 
 Checks the launch against data and AI policies: who is allowed to see this data, whether it contains personal or restricted data, and what the safe-use rules are for an AI capability.
 
 - **Output:** allowed audiences, required caveats, the correct access-request route
 - **Why:** stops an all-staff email from promising data that only some roles can see
 
-### 4c · Use-Case Finder (read)
+### 4c · Use-Case Researcher (use cases · read)
 
 Writes two or three concrete "here's what you can do now" examples per audience, grounded in the reports and questions those teams already have.
 
 - **Output:** use cases per department, each tied to a real report or question
 
-### 5 · Comms Planner (Gate 2)
+### 5 · Assignment Editor (Comms Planner · Gate 2)
 
 Builds the plan: one core message, three supporting points, a "what's in it for you" line per audience, the channels for each tier, and the dates.
 
 - **Timeline:** T−5 preview to department heads · T−2 helpdesk briefed · T0 announce · T+3 training · T+14 adoption check
 - **Gate 2:** lead approves or edits the message, channels and dates before any content is written
 
-### 6 · Content Writers (draft only)
+### 6 · Writers (Content Writers · draft only)
 
 One writer per piece, run in parallel. Which pieces get written depends on the tier. Every claim cites the fact sheet line it came from.
 
 - **Pieces:** all-staff email, Teams or Slack post, intranet news story, one-paragraph exec summary, how-to guide, FAQ, helpdesk brief, training invite
 
-### 7 · Critic (read)
+### 7 · Fact-Checker (Critic · read)
 
 Checks each piece three ways: facts match the source docs, the language suits the audience, and nothing breaks policy. Also checks names, dates and links match across pieces.
 
 - **Examples:** "All-staff email says *schema* and *dbt model*" → too technical. "Says everyone can access it, but the policy check limits it to two departments" → wrong.
 - **Loop:** max 2 rewrites, then reaches Gate 3 with the problem highlighted
 
-### 8 · Launch Ops (write)
+### 8 · Publisher (Launch Ops · write)
 
 The only agent that changes anything, and only for items the lead approved at Gate 3. Shows a dry-run preview first.
 
 - **Actions:** publish the wiki how-to page, schedule the Teams post, create the all-staff email as a draft, book training and office hours, open follow-up tickets
 - **Safety:** email is created as a draft for a human to send; idempotency keys so a retry never posts twice
 
-### 9 · Adoption + Memory (store)
+### 9 · Archivist (Adoption + Memory · store)
 
 Saves the launch, the lead's edits and the final messages. At T+14 it reads adoption signals (page views, access requests, repeated questions) and drafts a follow-up or FAQ update for approval.
 
@@ -252,7 +275,7 @@ Kept in the LangGraph store and read at the start of each run.
 |---|---|---|---|
 | Gate 1 · Audience | Before research and writing | Capability summary, audiences, tier, reasons | Approve, add or remove departments, change tier |
 | Gate 2 · Plan | Before writing | Core message, audience lines, channels, dates | Approve, edit any field, send back with a note |
-| Gate 3 · Publish | Before anything is posted | Each piece with critic results, plus a dry run of every action | Approve per item, edit text, reject an action |
+| Gate 3 · Publish | Before anything is posted | Each piece with Fact-Checker results, plus a dry run of every action | Approve per item, edit text, reject an action |
 
 ## When something breaks
 
@@ -263,7 +286,7 @@ Kept in the LangGraph store and read at the start of each run.
 | Sources disagree | Shows both values to the lead instead of picking one |
 | Policy check fails or is unavailable | Narrows the audience to the data team and marks the plan "policy not confirmed" |
 | Model returns invalid output | Re-asks once with the validation error, then falls back to another model |
-| Critic still fails after 2 rewrites | Sends the piece to Gate 3 with the problem highlighted |
+| Fact-Checker still fails after 2 rewrites | Sends the piece to Gate 3 with the problem highlighted |
 | A publish action fails | Nothing is retried blindly; the lead sees the error and the action stays unticked |
 
 ## Never does
@@ -278,7 +301,7 @@ Kept in the LangGraph store and read at the start of each run.
 
 - **Main measure:** launch kit usable with light edits on 8 of 10 launches, in under 15 minutes
 - **Plain-language score:** all-staff pieces pass a reading-level and jargon check
-- **Critic catch rate:** plant wrong facts, jargon and policy breaks in drafts and check the critic catches them
+- **Fact-Checker catch rate:** plant wrong facts, jargon and policy breaks in drafts and check the Fact-Checker catches them
 - **Recovery:** scripted failures for each tool either finish the run or hand off cleanly
 
 ## Course build: data and boundaries
@@ -289,6 +312,6 @@ Kept in the LangGraph store and read at the start of each run.
 
 ## Open decisions
 
-- **Main LLM provider**, and whether the critic uses Nebius or a second provider
+- **Main LLM provider**, and whether the Fact-Checker uses Nebius or a second provider
 - **Chat channel in the demo:** Teams-style or Slack-style post format
 - **Stretch goal:** after launch, a Q&A helper that answers staff questions from the launch kit
