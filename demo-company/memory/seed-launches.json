@@ -1,0 +1,15 @@
+[
+  {
+    "launch_name": "FuelPulse",
+    "issue_number": 1,
+    "announced_on": "2026-11-18",
+    "tier": 1,
+    "audiences": ["All staff"],
+    "headline": "New: FuelPulse – every fuel price you need, in one place",
+    "added_by_editor": [],
+    "removed_by_editor": [],
+    "published": ["email", "teams-company-news", "calendar-walkthrough"],
+    "top_question": "Can it show today's price? (No: retail and wholesale prices are weekly.)",
+    "adoption": "212 people opened FuelPulse in the first two weeks; Trip & Fleet Lab was the most used tab; 64 people attended the walkthrough."
+  }
+]

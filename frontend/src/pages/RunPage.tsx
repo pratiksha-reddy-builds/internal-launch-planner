@@ -1,4 +1,4 @@
-import { ArrowLeft, Github, Loader2, Radio } from 'lucide-react'
+import { Archive, ArrowLeft, Github, Loader2, Radio } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, streamTrace, type Department, type Run, type TraceEvent } from '../api'
 import { Gate1Card, Gate2Card, Gate3Card, QuestionsCard, TicketCard } from '../components/DecisionCards'
@@ -152,6 +152,24 @@ export default function RunPage({ runId }: { runId: string }) {
           )}
 
           {run.done && !failed && state.drafts && <LaunchKit drafts={state.drafts} actions={state.actions_log ?? []} />}
+
+          {!!state.memory_notes?.length && (
+            <Card>
+              <div className="flex items-center gap-2 border-b border-line px-5 py-3">
+                <Archive className="h-4 w-4 text-agent" />
+                <Label>From the archive</Label>
+                <span className="ml-auto text-xs text-muted">What the Archivist recalled for this launch</span>
+              </div>
+              <ul className="space-y-2 px-5 py-4 text-sm">
+                {state.memory_notes.map((note) => (
+                  <li key={note} className="flex gap-2">
+                    <span className="text-agent">—</span>
+                    <span className="text-ink/85">{note}</span>
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          )}
 
           {fact && (
             <Card>

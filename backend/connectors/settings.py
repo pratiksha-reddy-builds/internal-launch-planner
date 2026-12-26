@@ -21,6 +21,7 @@ class Settings(BaseModel):
     demo_company_dir: Path = REPO_ROOT / "demo-company"
     outbox_dir: Path = BACKEND_DIR / "var" / "outbox"
     memory_file: Path = BACKEND_DIR / "var" / "memory" / "launches.json"
+    memory_seed: Path = REPO_ROOT / "demo-company" / "memory" / "seed-launches.json"
     checkpoint_db: Path = BACKEND_DIR / "var" / "checkpoints.sqlite"
     offline: bool = True  # serve GitHub from demo-company/issues instead of the network
     watch: bool = True  # start a run when a company ticket gets the `released` label

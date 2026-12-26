@@ -176,3 +176,17 @@ def test_plan_always_includes_the_email_for_department_launches(runner, monkeypa
     view = runner.start(2, run_id="email-check")
     view = runner.resume(view.run_id, {"decision": "approve"})  # Gate 1
     assert [p.value for p in view.state["plan"].pieces] == ["all_staff_email", "teams_post", "faq"]
+
+
+def test_archivist_starts_from_the_seed_and_recalls_launch_1(runner):
+    view = runner.start(2, run_id="memory-check")
+    notes = view.state["memory_notes"]
+    assert any("announced FuelPulse" in n and "2026-11-18" in n for n in notes)
+    assert any("today's price" in n for n in notes)
+    assert any("212 people" in n for n in notes)
+
+
+def test_memory_file_takes_over_from_the_seed_after_a_launch(runner, deps):
+    run_to_end(runner, 2)
+    names = [r.launch_name for r in deps.memory.launches()]
+    assert names == ["FuelPulse", "Ask FuelPulse"]  # the seeded launch is kept, the new one added

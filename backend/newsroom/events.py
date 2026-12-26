@@ -37,7 +37,8 @@ def describe(node: str, update: dict) -> str:
     if node == "ask_data_team":
         return "Got answers from the data team"
     if node == "recall":
-        return f"Recalled {len(update.get('memory_notes', []))} note(s) from past launches"
+        notes = update.get("memory_notes", [])
+        return f"Recalled {len(notes)} note(s) from past launches" if notes else "No past launches in memory yet"
     if node == "capability":
         return "Explained what people can do now, in plain English"
     if node == "audience" and "audience_plan" in update:

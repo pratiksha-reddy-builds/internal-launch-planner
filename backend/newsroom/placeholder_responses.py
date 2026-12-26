@@ -126,7 +126,8 @@ RESPONSES: dict[tuple, dict] = {
         "piece": "all_staff_email", "audience": "Procurement, Fleet Operations, Sales, Executive",
         "title": "New: Ask FuelPulse – ask fuel market questions in plain English",
         "body": (
-            "Hi everyone,\n\nYou can now ask fuel market questions inside FuelPulse. **Ask FuelPulse** is an AI assistant "
+            "Hi everyone,\n\nSince FuelPulse launched in November, 212 of you have used it to track fuel prices. "
+            "Now you can also ask it questions. **Ask FuelPulse** is an AI assistant "
             "that gives you a short answer in seconds, with links to the EIA documents it used.\n\n"
             "**What you can do with it**\n"
             "- **Procurement:** understand a price move before you call a supplier\n"
