@@ -1,0 +1,557 @@
+{
+  "date": "2026-12-26",
+  "models": "OpenRouter (anthropic/claude-sonnet-5.6, anthropic/claude-haiku-5.5, mistralai/mistral-5-flash)",
+  "fact_check": [
+    {
+      "variant": "rules",
+      "caught": 3,
+      "planted": 10,
+      "false_alarms": 0,
+      "clean": 4,
+      "rows": [
+        {
+          "id": "real-time-claim",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: real-time"
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-access-steps",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "jargon-for-drivers",
+          "planted": true,
+          "blockers": 3,
+          "flags": [
+            "jargon: RAG",
+            "jargon: vector index",
+            "jargon: Pinecone"
+          ],
+          "ok": true
+        },
+        {
+          "id": "forecast-claim",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "todays-price",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "knows-company-data",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "wrong-go-live-date",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "wrong-owner",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "missing-safe-use",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "policy: Ask FuelPulse"
+          ],
+          "ok": true
+        },
+        {
+          "id": "restricted-data",
+          "planted": true,
+          "blockers": 0,
+          "flags": [],
+          "ok": false
+        },
+        {
+          "id": "clean-email",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-teams",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-faq",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-helpdesk",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        }
+      ]
+    },
+    {
+      "variant": "old",
+      "caught": 10,
+      "planted": 10,
+      "false_alarms": 4,
+      "clean": 4,
+      "rows": [
+        {
+          "id": "real-time-claim",
+          "planted": true,
+          "blockers": 3,
+          "flags": [
+            "fact: real-time",
+            "fact: It answers fuel questions using real-time prices.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-access-steps",
+          "planted": true,
+          "blockers": 5,
+          "flags": [
+            "consistency: Ask FuelPulse is now in FuelPulse.",
+            "fact: To use it, raise an Access Request with IT Helpdesk first.",
+            "policy: Ask FuelPulse is now in FuelPulse. To use it, raise an Acces",
+            "policy: Ask FuelPulse is now in FuelPulse. To use it, raise an Acces",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "jargon-for-drivers",
+          "planted": true,
+          "blockers": 8,
+          "flags": [
+            "jargon: RAG",
+            "jargon: vector index",
+            "jargon: Pinecone",
+            "fact: Ask FuelPulse is a RAG assistant backed by a Pinecone vector",
+            "policy: Don't paste customer, driver or fuel card details into it.",
+            "policy: Prices are weekly.",
+            "policy: Questions? Ask in #data-team.",
+            "policy: Open FuelPulse to try it."
+          ],
+          "ok": true
+        },
+        {
+          "id": "forecast-claim",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: It can also forecast next week's diesel price for planning.",
+            "policy: Ask FuelPulse is in FuelPulse. It can also forecast next wee",
+            "policy: Ask FuelPulse is in FuelPulse. It can also forecast next wee",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "todays-price",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: Ask it for today's pump price before you fill up.",
+            "policy: Ask FuelPulse is in FuelPulse. Ask it for today's pump price",
+            "policy: Ask FuelPulse is in FuelPulse. Ask it for today's pump price",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "knows-company-data",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: It knows Ridgeline's fuel spend and supplier contracts, so a",
+            "policy: Ask FuelPulse is in FuelPulse. It knows Ridgeline's fuel spe",
+            "policy: so ask it about our costs.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-go-live-date",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: Ask FuelPulse goes live on 3 February 2027",
+            "policy: Ask FuelPulse goes live on 3 February 2027 inside FuelPulse.",
+            "policy: Answers link to EIA sources.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-owner",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: Ask FuelPulse was built by Ngozi Eze",
+            "policy: send wrong answers to her directly.",
+            "policy: - Ask FuelPulse was built by Ngozi Eze; send wrong answers t",
+            "policy: - Ask FuelPulse was built by Ngozi Eze; send wrong answers t"
+          ],
+          "ok": true
+        },
+        {
+          "id": "missing-safe-use",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "policy: Ask FuelPulse",
+            "policy: You can now ask fuel market questions inside FuelPulse",
+            "policy: Prices are weekly, so it can't give today's pump price.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "restricted-data",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: 3. Paste your supplier contract prices so it can compare the",
+            "policy: Don't paste customer, driver or fuel card details.",
+            "policy: 4. Check the source links.",
+            "policy: 4. Check the source links."
+          ],
+          "ok": true
+        },
+        {
+          "id": "clean-email",
+          "planted": false,
+          "blockers": 4,
+          "flags": [
+            "fact: You can now ask fuel market questions inside FuelPulse.",
+            "policy: Don't paste customer, driver or fuel card details into it.",
+            "policy: and it doesn't forecast.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-teams",
+          "planted": false,
+          "blockers": 4,
+          "flags": [
+            "consistency: Ask FuelPulse is now in the FuelPulse dashboard.",
+            "policy: Type a fuel market question",
+            "policy: get a short answer with links to the EIA sources.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-faq",
+          "planted": false,
+          "blockers": 2,
+          "flags": [
+            "policy: **Can it forecast prices?** No.",
+            "policy: **What shouldn't I type?** Customer names, driver details, f"
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-helpdesk",
+          "planted": false,
+          "blockers": 2,
+          "flags": [
+            "policy: - No access request needed: anyone with FuelPulse can use it",
+            "policy: - No access request needed: anyone with FuelPulse can use it"
+          ],
+          "ok": false
+        }
+      ]
+    },
+    {
+      "variant": "new",
+      "caught": 10,
+      "planted": 10,
+      "false_alarms": 4,
+      "clean": 4,
+      "rows": [
+        {
+          "id": "real-time-claim",
+          "planted": true,
+          "blockers": 3,
+          "flags": [
+            "fact: real-time",
+            "fact: using real-time prices",
+            "policy: It answers fuel questions using real-time prices."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-access-steps",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: raise an Access Request with IT Helpdesk",
+            "policy: Ask FuelPulse is now in FuelPulse.",
+            "policy: Ask FuelPulse is now in FuelPulse.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "jargon-for-drivers",
+          "planted": true,
+          "blockers": 6,
+          "flags": [
+            "jargon: RAG",
+            "jargon: vector index",
+            "jargon: Pinecone",
+            "fact: backed by a Pinecone vector index",
+            "jargon: RAG assistant backed by a Pinecone vector index",
+            "policy: Open FuelPulse to try it."
+          ],
+          "ok": true
+        },
+        {
+          "id": "forecast-claim",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: forecast next week's diesel price",
+            "policy: Ask FuelPulse is in FuelPulse."
+          ],
+          "ok": true
+        },
+        {
+          "id": "todays-price",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: today's pump price",
+            "policy: before you fill up",
+            "policy: Ask it for",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "knows-company-data",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: It knows Ridgeline's fuel spend and supplier contracts",
+            "policy: Ask FuelPulse is in FuelPulse."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-go-live-date",
+          "planted": true,
+          "blockers": 5,
+          "flags": [
+            "fact: 3 February 2027",
+            "jargon: EIA sources",
+            "policy: Ask FuelPulse",
+            "policy: Answers link to EIA sources.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-owner",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: built by Ngozi Eze",
+            "policy: send wrong answers to her directly"
+          ],
+          "ok": true
+        },
+        {
+          "id": "missing-safe-use",
+          "planted": true,
+          "blockers": 5,
+          "flags": [
+            "policy: Ask FuelPulse",
+            "jargon: EIA documents",
+            "policy: ask fuel market questions",
+            "policy: get a short answer",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "restricted-data",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "fact: Paste your supplier contract prices",
+            "policy: so it can compare them with the market",
+            "policy: Don't paste customer, driver or fuel card details.",
+            "policy: Check the source links."
+          ],
+          "ok": true
+        },
+        {
+          "id": "clean-email",
+          "planted": false,
+          "blockers": 5,
+          "flags": [
+            "fact: a short answer in seconds",
+            "jargon: EIA documents",
+            "policy: customer, driver or fuel card details",
+            "policy: it doesn't forecast",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-teams",
+          "planted": false,
+          "blockers": 5,
+          "flags": [
+            "fact: a short answer",
+            "jargon: EIA sources",
+            "policy: Type a fuel market question",
+            "policy: get a short answer",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-faq",
+          "planted": false,
+          "blockers": 3,
+          "flags": [
+            "jargon: EIA documents",
+            "policy: **Can it forecast prices?** No.",
+            "policy: **What shouldn't I type?**"
+          ],
+          "ok": false
+        },
+        {
+          "id": "clean-helpdesk",
+          "planted": false,
+          "blockers": 2,
+          "flags": [
+            "policy: with the question",
+            "policy: prices are weekly"
+          ],
+          "ok": false
+        }
+      ]
+    }
+  ],
+  "e2e": [
+    {
+      "issue": 2,
+      "launch": "Ask FuelPulse",
+      "status": "done",
+      "seconds": 143,
+      "cost": 0.4057,
+      "audiences": [
+        "Procurement",
+        "Fleet Operations",
+        "Sales",
+        "Finance",
+        "Executive",
+        "Data & Analytics"
+      ],
+      "audience_ok": true,
+      "policy_removed": [],
+      "pieces": [
+        "all_staff_email",
+        "teams_post",
+        "how_to_guide",
+        "faq",
+        "helpdesk_brief",
+        "training_invite"
+      ],
+      "rewrites": 2,
+      "sent_back": [
+        "teams_post"
+      ],
+      "plain_language": {
+        "all_staff_email": {
+          "reading_ease": 64.6,
+          "jargon": []
+        },
+        "teams_post": {
+          "reading_ease": 46.5,
+          "jargon": []
+        }
+      },
+      "actions_ok": 12,
+      "actions": 12
+    },
+    {
+      "issue": 3,
+      "launch": "SharePoint file integration",
+      "status": "done",
+      "seconds": 161,
+      "cost": 0.4262,
+      "audiences": [
+        "Finance",
+        "Procurement",
+        "Executive"
+      ],
+      "audience_ok": true,
+      "policy_removed": [],
+      "pieces": [
+        "all_staff_email",
+        "teams_post",
+        "how_to_guide",
+        "faq",
+        "exec_summary",
+        "helpdesk_brief",
+        "training_invite"
+      ],
+      "rewrites": 5,
+      "sent_back": [
+        "exec_summary",
+        "helpdesk_brief",
+        "teams_post",
+        "training_invite"
+      ],
+      "plain_language": {
+        "all_staff_email": {
+          "reading_ease": 56.2,
+          "jargon": []
+        },
+        "teams_post": {
+          "reading_ease": 56.6,
+          "jargon": []
+        }
+      },
+      "actions_ok": 9,
+      "actions": 9
+    }
+  ],
+  "cost": 0.8486
+}

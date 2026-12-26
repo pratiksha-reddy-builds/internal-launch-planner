@@ -34,4 +34,4 @@ Use these names exactly, every time.
 
 ## Fuel terms that are fine for everyone
 
-WTI and Brent (with a short explanation the first time), crude oil, wholesale price, pump price, diesel, fuel surcharge.
+WTI and Brent (with a short explanation the first time), EIA (the U.S. Energy Information Administration, the source of FuelPulse's data), crude oil, wholesale price, pump price, diesel, fuel surcharge.

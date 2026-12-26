@@ -300,6 +300,19 @@ Kept in the LangGraph store and read at the start of each run.
 
 ## How we know it works
 
+**Results so far** (full report: [`docs/evals/results.md`](docs/evals/results.md), run with `backend/evals/run_evals.py`):
+
+| What | Result |
+|---|---|
+| Fact-Checker on 10 drafts with planted mistakes | **10 / 10 caught** in each of 3 runs (rules alone: 3 / 10) |
+| False alarms on 4 clean drafts | **0.7 / 4** on average (original prompt: 4 / 4) |
+| Audience chosen correctly | 2 / 2 launches |
+| Actions published after Gate 3 | 21 / 21 |
+| Time and cost per launch, real models | about 2.5 minutes and $0.40 |
+| Automated tests (no network) | 86 passing, including every failure path |
+
+**Targets:**
+
 - **Main measure:** launch kit usable with light edits on 8 of 10 launches, in under 15 minutes
 - **Plain-language score:** all-staff pieces pass a reading-level and jargon check
 - **Fact-Checker catch rate:** plant wrong facts, jargon and policy breaks in drafts and check the Fact-Checker catches them

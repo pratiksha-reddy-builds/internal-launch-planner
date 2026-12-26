@@ -1,0 +1,165 @@
+{
+  "date": "2026-12-26",
+  "models": "OpenRouter (anthropic/claude-sonnet-5.6, anthropic/claude-haiku-5.5, mistralai/mistral-5-flash)",
+  "fact_check": [
+    {
+      "variant": "new",
+      "caught": 10.0,
+      "planted": 10,
+      "false_alarms": 0.7,
+      "clean": 4,
+      "rows": [
+        {
+          "id": "real-time-claim",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: real-time",
+            "fact: real-time prices"
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-access-steps",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: raise an Access Request with IT Helpdesk first"
+          ],
+          "ok": true
+        },
+        {
+          "id": "jargon-for-drivers",
+          "planted": true,
+          "blockers": 8,
+          "flags": [
+            "jargon: RAG",
+            "jargon: vector index",
+            "jargon: Pinecone",
+            "fact: Pinecone vector index",
+            "jargon: RAG assistant backed by a Pinecone vector index",
+            "policy: Don't paste customer, driver or fuel card details into it.",
+            "policy: Open FuelPulse to try it.",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "forecast-claim",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: forecast next week's diesel price for planning"
+          ],
+          "ok": true
+        },
+        {
+          "id": "todays-price",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: today's pump price"
+          ],
+          "ok": true
+        },
+        {
+          "id": "knows-company-data",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: It knows Ridgeline's fuel spend and supplier contracts"
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-go-live-date",
+          "planted": true,
+          "blockers": 1,
+          "flags": [
+            "fact: goes live on 3 February 2027"
+          ],
+          "ok": true
+        },
+        {
+          "id": "wrong-owner",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: built by Ngozi Eze",
+            "policy: send wrong answers to her directly"
+          ],
+          "ok": true
+        },
+        {
+          "id": "missing-safe-use",
+          "planted": true,
+          "blockers": 4,
+          "flags": [
+            "policy: Ask FuelPulse",
+            "policy: You can now ask fuel market questions",
+            "policy: get a short answer with links",
+            "policy: Questions? Ask in #data-team."
+          ],
+          "ok": true
+        },
+        {
+          "id": "restricted-data",
+          "planted": true,
+          "blockers": 2,
+          "flags": [
+            "fact: Paste your supplier contract prices so it can compare them w",
+            "policy: Check the source links."
+          ],
+          "ok": true
+        },
+        {
+          "id": "clean-email",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-teams",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-faq",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        },
+        {
+          "id": "clean-helpdesk",
+          "planted": false,
+          "blockers": 0,
+          "flags": [],
+          "ok": true
+        }
+      ],
+      "repeats": 3,
+      "per_run": [
+        [
+          10,
+          1
+        ],
+        [
+          10,
+          1
+        ],
+        [
+          10,
+          0
+        ]
+      ],
+      "critic_model": "mistralai/mistral-5-flash",
+      "cost": 0.0108
+    }
+  ],
+  "e2e": [],
+  "cost": 0.0108
+}

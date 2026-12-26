@@ -190,3 +190,9 @@ def test_memory_file_takes_over_from_the_seed_after_a_launch(runner, deps):
     run_to_end(runner, 2)
     names = [r.launch_name for r in deps.memory.launches()]
     assert names == ["FuelPulse", "Ask FuelPulse"]  # the seeded launch is kept, the new one added
+
+
+def test_helpdesk_brief_is_not_blocked_by_the_audience_policy(runner):
+    view, _ = run_to_end(runner, 3)
+    assert view.state["critic_reports"]["helpdesk_brief"].passed
+    assert view.state["drafts"]["helpdesk_brief"].revision == 0

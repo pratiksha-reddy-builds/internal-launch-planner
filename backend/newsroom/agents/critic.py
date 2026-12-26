@@ -18,6 +18,7 @@ from newsroom.schemas import CriticFindings, CriticReport, Draft, ErrorNote, Pie
 from newsroom.state import LaunchState
 
 MAX_REWRITES = 2
+QUOTE_GUARD = True  # drop model findings whose quote isn't in the draft (evals switch it off to compare)
 LEVELS = ("low", "medium", "high")
 # Common words the glossary lists that also appear in everyday writing: warn, don't block.
 GENERIC_WORDS = {"model", "table", "column"}
@@ -81,7 +82,8 @@ def rule_checks(draft: Draft, state: LaunchState, glossary: dict[str, set[str]],
         ))
 
     policy = state["policy_research"]
-    if policy.allowed_departments != "all":
+    # A helpdesk brief prepares support staff; it isn't an announcement to their department.
+    if policy.allowed_departments != "all" and draft.piece != PieceType.HELPDESK_BRIEF:
         for dept in levels:
             if dept.lower() in draft.audience.lower() and dept not in policy.allowed_departments:
                 problems.append(Problem(
@@ -120,29 +122,74 @@ def critic_agent(state: LaunchState, deps: Deps) -> dict:
     for key, draft in state.get("drafts", {}).items():
         if key in previous and previous[key].revision == draft.revision:
             continue  # unchanged since it was last checked
-        problems = rule_checks(draft, state, glossary, levels)
-        try:
-            model_report, notes = ask_model(
-                deps, "critic", ["critic"], "critic",
-                prompt(
-                    "Fact-Checker",
-                    "Check this draft against the fact sheet and policy. Report wrong facts, claims with no source, "
-                    "jargon for the audience and anything that breaks policy.",
-                    draft=draft, fact_sheet=state["fact_sheet"], policy=state["policy_research"],
-                ),
-                CriticFindings,
-                {"launch_key": state["launch_key"], "piece": key},
-            )
-            errors += notes
-            problems += model_report.problems
-        except ModelOutputError as exc:
-            # The rule-based checks above still stand without the model.
-            errors.append(ErrorNote(step="critic", reason=f"model check skipped: {exc}", handled_by="fallback"))
+        problems, notes = check_draft(draft, state, glossary, levels, deps)
+        errors += notes
         reports[key] = CriticReport(
             piece=draft.piece, revision=draft.revision,
             passed=not any(p.severity == "blocker" for p in problems), problems=problems,
         )
     return {"critic_reports": reports, "critic_history": list(reports.values()), "errors": errors}
+
+
+CRITIC_TASK = """Check ONE draft announcement against the fact sheet and policy. Report only real problems:
+
+1. fact (blocker): a claim that contradicts the fact sheet, or a specific claim (date, number, access step,
+   feature, limit) the fact sheet does not support.
+2. jargon (blocker): a technical word the audience would not understand, judged by the audience's tech level.
+3. policy (blocker): promising data or access the policy does not allow, or telling people to do something
+   the policy forbids. Missing required caveats only count in the all-staff email and the how-to guide; short
+   posts, FAQs, summaries, invites and briefs don't need the full list.
+4. style (warning only): unclear or clumsy wording.
+
+Rules:
+- "quote" must be copied exactly from the draft, a few words long, showing the problem.
+- Do not report statements that are correct, help contacts, sign-offs, headings, or things the fact sheet or
+  capability summary supports. Restating a limit or a safe-use rule is correct, not a problem. Paraphrases
+  of supported facts are fine.
+- Words the glossary approves for everyone (e.g. EIA, WTI, Brent) are not jargon.
+- If the draft has no real problems, return an empty list. An empty list is a good answer."""
+
+
+def critic_task() -> str:
+    return CRITIC_TASK  # read at call time so evals can compare prompt versions
+
+
+def _normalize(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", text.lower()).strip()
+
+
+def check_draft(draft: Draft, state, glossary: dict[str, set[str]], levels: dict[str, str], deps: Deps):
+    """Rule-based checks plus the Fact-Checker model. Returns (problems, error notes).
+
+    Model findings whose quote isn't in the draft are dropped: a quote that doesn't exist is a sign
+    the model invented the problem.
+    """
+    problems = rule_checks(draft, state, glossary, levels)
+    notes = []
+    try:
+        findings, notes = ask_model(
+            deps, "critic", ["critic"], "critic",
+            prompt(
+                "Fact-Checker",
+                critic_task(),
+                draft=draft,
+                audience_tech_level=_audience_level(draft, levels),
+                fact_sheet=state["fact_sheet"],
+                capability_summary=state["capability"] if state.get("capability") else None,
+                policy=state["policy_research"],
+            ),
+            CriticFindings,
+            {"launch_key": state["launch_key"], "piece": draft.piece.value},
+        )
+        text = _normalize(f"{draft.title} {draft.body}")
+        problems += [
+            p for p in findings.problems
+            if not QUOTE_GUARD or (_normalize(p.quote) and _normalize(p.quote) in text)
+        ]
+    except ModelOutputError as exc:
+        # The rule-based checks above still stand without the model.
+        notes.append(ErrorNote(step="critic", reason=f"model check skipped: {exc}", handled_by="fallback"))
+    return problems, notes
 
 
 def route_after_critic(state: LaunchState) -> list[Send] | str:
