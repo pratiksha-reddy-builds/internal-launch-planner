@@ -31,6 +31,13 @@ class RunIndex:
             )
             self.conn.commit()
 
+    def get(self, run_id: str) -> dict | None:
+        with self.lock:
+            row = self.conn.execute(
+                "SELECT run_id, issue_number, started_at FROM newsroom_runs WHERE run_id = ?", (run_id,)
+            ).fetchone()
+        return {"run_id": row[0], "issue_number": row[1], "started_at": row[2]} if row else None
+
     def all(self) -> list[dict]:
         with self.lock:
             rows = self.conn.execute(

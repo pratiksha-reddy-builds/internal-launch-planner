@@ -37,7 +37,7 @@ class OutboxConnector:
     def publish_wiki_page(self, slug: str, title: str, markdown: str, idempotency_key: str) -> WriteResult:
         path = self._dir("wiki") / f"{_slug(slug)}.md"
         result = WriteResult(
-            tool="wiki_publish", action="publish wiki page", location=str(path),
+            tool="wiki_publish", action=f"publish wiki page: {title}", location=str(path),
             idempotency_key=idempotency_key, created=False,
         )
         if path.exists():

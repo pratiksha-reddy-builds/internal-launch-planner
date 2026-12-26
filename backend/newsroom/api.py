@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from connectors.base import ToolError, switches
 from connectors.settings import Settings, load_settings
 from newsroom.deps import build_deps
-from newsroom.runner import LaunchRunner, sqlite_checkpointer
+from newsroom.runner import LaunchRunner, RunView, sqlite_checkpointer
 from newsroom.service import LaunchService, RunIndex
 
 SWITCHABLE = ["github", "wiki", "directory", "wiki_publish", "teams", "email", "calendar", "github_write"]
@@ -53,10 +53,14 @@ def create_app(settings: Settings | None = None, *, sleep=None) -> FastAPI:
     app.state.service = service
     app.state.settings = settings
 
-    def run_or_404(run_id: str):
-        if not service.runner.exists(run_id):
+    def run_or_404(run_id: str) -> RunView:
+        if service.runner.exists(run_id):
+            return service.runner.view(run_id)
+        known = service.index.get(run_id)
+        if known is None:
             raise HTTPException(404, f"No run called {run_id}")
-        return service.runner.view(run_id)
+        # Started but its first step isn't saved yet: report it as starting, not missing.
+        return RunView(run_id=run_id, done=False, state={"run_id": run_id, "issue_number": known["issue_number"]})
 
     @app.get("/api/health")
     def health() -> dict[str, str]:
@@ -74,16 +78,15 @@ def create_app(settings: Settings | None = None, *, sleep=None) -> FastAPI:
     def list_runs() -> list[dict]:
         runs = []
         for run in service.index.all():
-            if service.runner.exists(run["run_id"]):
-                view = service.runner.view(run["run_id"])
-                status = view.state.get("status")
-                runs.append({
-                    **run,
-                    "launch_name": getattr(view.state.get("fact_sheet"), "launch_name", None),
-                    "status": "running" if service.is_busy(run["run_id"]) else getattr(status, "value", status),
-                    "waiting_for": (view.waiting_for or {}).get("gate") or (view.waiting_for or {}).get("type"),
-                    "done": view.done,
-                })
+            view = run_or_404(run["run_id"])
+            status = view.state.get("status")
+            runs.append({
+                **run,
+                "launch_name": getattr(view.state.get("fact_sheet"), "launch_name", None),
+                "status": "running" if service.is_busy(run["run_id"]) else getattr(status, "value", status),
+                "waiting_for": (view.waiting_for or {}).get("gate") or (view.waiting_for or {}).get("type"),
+                "done": view.done,
+            })
         return runs
 
     @app.get("/api/runs/{run_id}")
@@ -117,8 +120,9 @@ def create_app(settings: Settings | None = None, *, sleep=None) -> FastAPI:
                 for event in batch:
                     index += 1
                     yield f"id: {index}\ndata: {json.dumps(jsonable_encoder(event))}\n\n"
-                    if event["type"] in ("waiting", "done", "failed") and not service.is_busy(run_id):
-                        return
+                # Stop once caught up with a run that has paused or ended (not at an earlier, replayed pause).
+                if not service.is_busy(run_id) and service.events.count(run_id) <= index:
+                    return
 
         return StreamingResponse(events(), media_type="text/event-stream")
 
@@ -143,6 +147,27 @@ def create_app(settings: Settings | None = None, *, sleep=None) -> FastAPI:
             return jsonable_encoder(deps.github.list_company_issues(state="all"))
         except ToolError as error:
             raise HTTPException(503, error.reason) from error
+
+    @app.get("/api/company/departments")
+    def company_departments() -> list[dict]:
+        try:
+            return jsonable_encoder(deps.directory.list_departments())
+        except ToolError as error:
+            raise HTTPException(503, error.reason) from error
+
+    @app.get("/api/company/wiki")
+    def company_wiki() -> list[dict]:
+        try:
+            return jsonable_encoder(deps.wiki.list_pages())
+        except ToolError as error:
+            raise HTTPException(503, error.reason) from error
+
+    @app.get("/api/company/wiki/page")
+    def company_wiki_page(path: str) -> dict:
+        try:
+            return jsonable_encoder(deps.wiki.read_page(path))
+        except ToolError as error:
+            raise HTTPException(404 if "not" in error.reason else 503, error.reason) from error
 
     @app.post("/api/company/issues/{number}/release")
     def release_issue(number: int) -> dict:

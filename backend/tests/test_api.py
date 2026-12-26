@@ -116,3 +116,32 @@ def test_paused_run_survives_a_restart(settings):
     run = restarted.get(f"/api/runs/{run_id}").json()
     assert run["waiting_for"]["gate"] == "gate_1_audience"
     assert approve_all(restarted, run_id)["done"]
+
+
+def test_company_departments_and_wiki(client):
+    departments = client.get("/api/company/departments").json()
+    assert len(departments) == 9
+    pages = client.get("/api/company/wiki").json()
+    assert any(p["path"] == "glossary.md" for p in pages)
+    page = client.get("/api/company/wiki/page", params={"path": "design-docs/ask-fuelpulse.md"}).json()
+    assert page["title"] == "Design doc: Ask FuelPulse"
+    assert client.get("/api/company/wiki/page", params={"path": "../directory/staff.csv"}).status_code == 404
+
+
+def test_stream_replays_the_whole_run_after_it_finishes(client):
+    run_id = start(client)
+    approve_all(client, run_id)
+    with client.stream("GET", f"/api/runs/{run_id}/stream") as response:
+        events = [json.loads(l.removeprefix("data: ")) for l in response.iter_lines() if l.startswith("data: ")]
+    gates = [e["waiting_for"]["gate"] for e in events if e["type"] == "waiting"]
+    assert gates == ["gate_1_audience", "gate_2_plan", "gate_3_publish"]
+    assert events[-1]["type"] == "done"
+
+
+def test_run_is_reported_as_starting_before_its_first_step_is_saved(client):
+    service = client.app.state.service
+    service.index.add("run-not-saved-yet", 2)  # known to the index, nothing checkpointed yet
+    run = client.get("/api/runs/run-not-saved-yet").json()
+    assert run["done"] is False
+    assert run["waiting_for"] is None
+    assert run["state"]["issue_number"] == 2

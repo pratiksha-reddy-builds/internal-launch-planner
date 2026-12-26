@@ -93,6 +93,10 @@ class EventLog:
             "summary": describe(node, update), "notes": errors,
         })
 
+    def count(self, run_id: str) -> int:
+        with self._cond:
+            return len(self._events.get(run_id, []))
+
     def since(self, run_id: str, index: int, timeout: float) -> list[dict]:
         """Events after `index`, waiting up to `timeout` seconds for at least one."""
         with self._cond:

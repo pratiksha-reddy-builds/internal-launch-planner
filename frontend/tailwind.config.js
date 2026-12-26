@@ -11,6 +11,7 @@ export default {
         agent: { DEFAULT: '#0f6e78', wash: '#e4f2f3' },
         gate: { DEFAULT: '#b26a00', wash: '#fdf1dc' },
         write: { DEFAULT: '#b8452f', wash: '#fbe9e4' },
+        ok: { DEFAULT: '#2e7d4f', wash: '#e6f2ea' },
       },
       fontFamily: {
         display: ['"Bricolage Grotesque"', 'system-ui', 'sans-serif'],
