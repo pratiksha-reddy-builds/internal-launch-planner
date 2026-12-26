@@ -2,68 +2,69 @@
 
 **The multi-agent launch desk for data teams.**
 
-A multi-agent system for a data and analytics team. When the team ships something new (a data source, an integration, a data catalog, a new AI assistant capability), the agent turns the technical work into a reviewed announcement plan and a complete set of messages for the whole office.
+When a data team ships something new (a data source, an integration, a platform tool, an AI assistant), someone has to tell the rest of the company: work out who cares, rewrite the design doc in plain English, write the email, the chat post, the how-to guide and the FAQ, check it all, and book the walkthrough. Newsroom does that work with a team of AI agents, and stops for a person at the three points that matter.
 
 Built for The Gen Academy, Week 3: *Build Your AI Agent* (code track, LangChain + LangGraph).
 
-> **Status:** design complete (draft v0.3). Build in progress.
-> The full design page is in [`docs/architecture.html`](docs/architecture.html) (open it in a browser), with a screenshot at [`docs/images/design-page.png`](docs/images/design-page.png).
+![Gate 3: every draft checked by the Fact-Checker, with what it caught in earlier drafts, before anything is published](docs/images/ui-gate-3.png)
+
+> **Status:** complete. 86 automated tests, evaluated on real models ([results](docs/evals/results.md)).
+> Design page: [`docs/architecture.html`](docs/architecture.html) · Course write-up: [`docs/submission/project-document.md`](docs/submission/project-document.md) · Demo script: [`docs/submission/demo-script.md`](docs/submission/demo-script.md)
 
 ## Contents
 
 - [One-liner](#one-liner)
 - [The newsroom](#the-newsroom)
-- [What it announces](#what-it-announces)
+- [Screens](#screens)
 - [How a run flows](#how-a-run-flows)
 - [System architecture](#system-architecture)
 - [What each agent does](#what-each-agent-does)
-- [State and memory](#state-and-memory)
 - [Human approval gates](#human-approval-gates)
+- [State and memory](#state-and-memory)
 - [When something breaks](#when-something-breaks)
-- [Never does](#never-does)
 - [How we know it works](#how-we-know-it-works)
-- [Course build: data and boundaries](#course-build-data-and-boundaries)
-- [Open decisions](#open-decisions)
-- [Run locally](#run-locally)
+- [The demo company](#the-demo-company)
+- [Run it](#run-it)
+- [Project layout](#project-layout)
+- [Design vs. build](#design-vs-build)
 
 ## One-liner
 
-Newsroom helps a **data team lead** announce a **new data capability** to the whole company from a **web app**, replacing days of rewriting design docs into plain English, working out who cares, and drafting emails, posts and how-to guides by hand. It reads the tickets, design docs and catalog entries, works out who is affected, and drafts every message on its own using **7 tools**. It hands off to the lead **to approve the audience, the plan, and anything that gets published**, and I'll know it works when a launch kit is ready in **under 15 minutes**, usable with light edits **8 times out of 10**.
+Newsroom helps a **data team lead** announce a **new data capability** to the company from a **web app**, replacing days of rewriting design docs into plain English, working out who cares, and drafting emails, posts and guides by hand. It reads the ticket, the design doc, the code history and the wiki, works out who is affected, and drafts and fact-checks every message on its own. It hands off to the lead **to approve the audience, the plan, and anything that gets published**. On real models a full launch kit takes **about 2.5 minutes** and costs **about $0.40**.
 
 ## The newsroom
 
-Newsroom works like a real newsroom. Every time the data team ships something, a team of agents reports, researches, writes and fact-checks the story. The data team lead is the editor-in-chief and signs off at three points before anything is published.
+Newsroom works like a real newsroom. A team of agents reports, researches, writes and fact-checks the story; the data team lead is the editor-in-chief and signs off at three gates.
 
 | Newsroom role | Agent's job |
 |---|---|
-| Managing Editor | Orchestrator: runs the desk, assigns the next step, handles failures |
-| Reporter | Launch Intake: gathers the facts from tickets, docs, pull requests and the catalog |
-| Beat Analyst | Capability Analyst: works out what the story is, in plain English |
-| Desk Editor | Audience + Tier: decides who the story is for and how big it runs |
-| Researchers | Docs, Policy and Use-Case researchers, working in parallel |
-| Assignment Editor | Comms Planner: the message, channels and dates |
-| Writers | Content Writers: email, chat post, intranet story, how-to, FAQ, helpdesk brief |
-| Fact-Checker | Critic: checks facts, jargon and policy, and sends drafts back |
-| **Editor-in-Chief** | **You, the data team lead, at the three approval gates** |
-| Publisher | Launch Ops: the only agent that posts, books or files anything |
-| Archivist | Adoption + Memory: remembers every story and drafts follow-ups |
+| Managing Editor | Orchestrator: routes the run, retries failed tools, never skips a gate |
+| Reporter | Launch Intake: facts from the ticket, its stories, the code history and the design doc; asks when a fact is missing |
+| Beat Analyst | Capability Analyst: what people can do now, in plain English |
+| Desk Editor | Audience + Tier: who needs to hear and how loudly (**Gate 1**) |
+| Researchers | Docs (Pinecone search), Policy and Use-Case researchers, in parallel |
+| Assignment Editor | Comms Planner: message, pieces, channels and dates (**Gate 2**) |
+| Writers | One writer per piece, in parallel |
+| Fact-Checker | Critic: facts, jargon and policy; sends drafts back, at most twice |
+| **Editor-in-Chief** | **You, at the three gates** |
+| Publisher | Launch Ops: the only agent that writes anything, after **Gate 3** |
+| Archivist | Memory: recalls past launches, saves this one |
 
-In the code, each agent keeps its descriptive name (for example `intake_agent`, `critic_agent`) so the code reads clearly on its own.
+Code identifiers stay descriptive (`intake_agent`, `critic_agent`) so the code reads on its own.
 
-## What it announces
+## Screens
 
-| Kind of launch | Example | Who usually needs to hear |
-|---|---|---|
-| New data source | A market pricing feed now lands in the warehouse daily | Pricing and trading analysts, report builders |
-| New integration | SharePoint files now load into the warehouse automatically | Finance and operations teams who upload files today |
-| New platform tool | A data catalog (e.g. DataHub) where anyone can search for data | Everyone who uses reports, plus data owners |
-| New AI capability | The company AI assistant can now answer questions from approved data | The whole office, with extra guidance on safe use |
+| | |
+|---|---|
+| ![Launch desk](docs/images/ui-launches.png) **Launch desk:** every run and what it's waiting for | ![Gate 1](docs/images/ui-gate-1.png) **Gate 1:** live trace, audience picker, what the Archivist recalled |
+| ![Gate 2](docs/images/ui-gate-2.png) **Gate 2:** message, pieces, timeline, policy caveats | ![Launch kit](docs/images/ui-launch-kit.png) **Launch kit:** every piece, and what the Publisher did |
+| ![Company workspace](docs/images/ui-company.png) **Company:** the fictional company's tickets, Teams, email, wiki, calendar | ![Demo controls](docs/images/ui-controls.png) **Demo controls:** break any tool and watch the recovery |
 
 ## How a run flows
 
-The Managing Editor moves one launch through nine agents. The run pauses at three gates where the editor-in-chief (the data team lead) decides. Research and writing fan out in parallel. The Fact-Checker sends drafts back when they are wrong or too technical, and nothing is posted or sent until Gate 3 is approved.
-
 ![Newsroom run flow: nine agents, three human approval gates, parallel research and writing, and a Fact-Checker rewrite loop](docs/images/run-flow.png)
+
+A run starts when a ticket is marked **released** (a watcher picks it up) or from the launch desk. Each gate is a LangGraph interrupt: the run stops, the editor-in-chief approves, edits or sends it back with a note, and the run resumes from its saved state. Research and writing fan out in parallel with LangGraph `Send`. The Fact-Checker sends failing drafts back to the writers with notes, at most twice; anything still failing reaches Gate 3 flagged.
 
 <details>
 <summary>Editable Mermaid version</summary>
@@ -80,227 +81,90 @@ flowchart LR
     analyst[Beat Analyst<br/>tech → plain English]:::agent
     audience[Desk Editor<br/>audience + tier]:::agent
     g1{Gate 1<br/>audience}:::gate
-    docs[Docs Researcher RAG]:::agent
+    docs[Docs Researcher<br/>Pinecone]:::agent
     policy[Policy Researcher]:::agent
     usecase[Use-Case Researcher]:::agent
-    planner[Assignment Editor<br/>message · channels · dates]:::agent
+    planner[Assignment Editor<br/>message · pieces · dates]:::agent
     g2{Gate 2<br/>plan}:::gate
-    w1[All-staff email · Teams post]:::agent
-    w2[Intranet news · exec summary]:::agent
-    w3[How-to guide · FAQ · helpdesk]:::agent
+    w[Writers<br/>one per piece]:::agent
     critic[Fact-Checker<br/>facts · jargon · policy]:::agent
     g3{Gate 3<br/>publish}:::gate
-    ops[Publisher<br/>post · email draft · invite]:::write
-    memory[Archivist<br/>memory · follow-up]:::agent
+    ops[Publisher<br/>email draft · posts · invite]:::write
+    memory[Archivist<br/>memory]:::agent
 
     intake -- facts --> analyst
     intake -. key fact missing .-> ask
     analyst -- capability --> audience --> g1
     g1 -- approved --> docs & policy & usecase
     docs & policy & usecase -- evidence --> planner --> g2
-    g2 -- approved --> w1 & w2 & w3
-    w1 & w2 & w3 --> critic
-    critic -. rewrite with notes, max 2× .-> w1 & w2 & w3
+    g2 -- approved --> w --> critic
+    critic -. rewrite with notes, max 2× .-> w
     critic -- checked or flagged --> g3
-    g3 -- approved --> ops -- sent --> memory
+    g3 -- approved --> ops --> memory
 ```
 
 </details>
-
-Each gate is a LangGraph interrupt: the run stops, the editor-in-chief approves, edits or rejects, and the run resumes from the saved state. Rejecting sends the run back to the agent before the gate with the lead's note. The **Managing Editor** (orchestrator) owns the run state, picks the next step, retries failed tools and routes to a human. The **shared run state** is checkpointed after every step, so a paused run resumes exactly where it stopped. Memory is read again at the start of the next launch.
 
 ## System architecture
 
-Four layers. The web app only talks to the API. The agent graph is the only thing that calls tools and models, and write tools can only be reached after Gate 3. For the course build, every company system is a mock connector over a fictional company's files, with the same interface a real connector would have.
+![System architecture: React app, FastAPI, LangGraph graph with SQLite checkpoints and Archivist memory, read tools, approval-gated write tools, and OpenRouter models](docs/images/system-architecture.png)
 
-![System architecture: React web app, FastAPI, LangGraph agent graph with checkpointer and long-term store, read tools, approval-gated write tools, and models](docs/images/system-architecture.png)
-
-<details>
-<summary>Editable Mermaid version</summary>
-
-```mermaid
-flowchart TB
-    classDef core fill:#e4f2f3,stroke:#0f6e78,color:#1d2a33
-    classDef write fill:#fbe9e4,stroke:#b8452f,color:#1d2a33
-    classDef plain fill:#ffffff,stroke:#1d2a33,color:#1d2a33
-
-    ui["<b>Newsroom · React web app</b><br/>Describe the launch · Live agent trace · Approval cards · Launch kit viewer"]:::plain
-    api["<b>FastAPI</b><br/>POST /runs · GET /runs/{id}/stream · POST /runs/{id}/resume"]:::plain
-    graph["<b>LangGraph agent graph</b><br/>Managing Editor + 9 agents · 3 interrupt gates · parallel fan-out"]:::core
-    ckpt["<b>Checkpointer (SQLite)</b><br/>run state per thread, for pause + resume"]:::plain
-    store["<b>Long-term store</b><br/>past launches, lead's edits, glossary, voice"]:::plain
-    read["<b>Read tools</b><br/>Tickets: the launch epic<br/>Wiki: design docs, policies<br/>GitHub: pull requests<br/>Data catalog: owners, lineage<br/>Directory: departments, roles"]:::core
-    write["<b>Write tools (need approval)</b><br/>Wiki: publish how-to + FAQ page<br/>Teams / Slack: schedule the post<br/>Email: create all-staff draft<br/>Calendar: training + office hours<br/>Tickets: follow-up tasks"]:::write
-    models["<b>Models + tracing</b><br/>Nebius Token Factory: classify, score audiences<br/>Main LLM: plan, research synthesis, writing<br/>Fact-Checker: a different model from the writers<br/>Embeddings + Pinecone: internal docs search<br/>LangSmith: traces for every run + evals"]:::plain
-
-    ui -- "start run" --> api
-    api -- "streams each step (SSE)" --> ui
-    ui -- "approve / edit / reject" --> api
-    api -- "invoke / resume a run" --> graph
-    graph -- saves --> ckpt
-    graph <-- recalls --> store
-    graph -- "any time" --> read
-    graph -- "only after Gate 3" --> write
-    graph -- prompts --> models
-```
-
-</details>
-
-Read tools cover the five places launch facts live today. The catalog's lineage is what lets the agent work out which departments use the data that changed. The Fact-Checker deliberately runs on a different model from the writers so it does not simply agree with its own wording. High-volume classification goes to Nebius, which also covers the course's Nebius requirement.
+- **Web app** (React, TypeScript, Vite, Tailwind): launch desk, run view with a live trace and decision cards, launch kit, company workspace, demo controls.
+- **API** (FastAPI): runs execute in the background; each step streams to the app as server-sent events; gate decisions resume a paused run. Run state is checkpointed in SQLite, so a paused run survives a restart.
+- **Agent graph** (LangGraph): nine agents, three interrupt gates, parallel fan-out, a bounded rewrite loop. The Managing Editor is plain routing code, so it can never skip a gate.
+- **Models** (all through OpenRouter): Claude Sonnet 5.6 writes and plans; Claude Haiku 5.5 scores audiences and is the backup when the main model fails; Mistral 5 Flash is the Fact-Checker, a different model family from the writers so it doesn't simply agree with them. A free placeholder model with canned answers runs everything offline.
+- **Retrieval:** wiki sections embedded with `text-embedding-3-small` (via OpenRouter) in a Pinecone index; keyword search is the fallback.
+- **Tools:** every company system is a connector with a "break it" switch for demos. Reads: GitHub Issues (tickets), GitHub commits (FuelPulse), the Markdown wiki, the staff directory. Writes, only after Gate 3: email drafts, Teams posts, wiki pages and calendar invites (a local outbox the app shows as the company's systems), and a follow-up GitHub issue plus the `announced` label.
 
 ## What each agent does
 
-Every agent returns structured output (a typed schema), never free text, so the next agent and the Fact-Checker can check it.
+Every agent returns structured output (a Pydantic schema), never free text, so the next agent and the Fact-Checker can check it.
 
-### Managing Editor (orchestrator)
-
-Owns the run. Decides the next step from the state, sends parallel work out and collects it, counts retries, and turns repeated failures into a question for the lead instead of a crash.
-
-- **Reads:** the whole run state, error log, retry counts
-- **Writes:** status, next step, error notes shown in the live trace
-- **Rule:** never skips a gate; never calls a write tool itself
-
-### 1 · Reporter (Launch Intake · read)
-
-Starts from a short form ("what launched, which ticket") and gathers the facts from wherever they live.
-
-- **Tools:** ticket epic and stories, wiki design doc, pull requests, catalog entry for new datasets
-- **Output:** fact sheet: what it is, go-live date, owner, how to get access, refresh schedule, known limits
-- **Failure:** a key fact is missing (e.g. no access process written down): asks the data team one specific question instead of guessing
-
-### 2 · Beat Analyst (Capability Analyst · read)
-
-Translates the technical change into what people can now do. "Pricing feed loads to the warehouse daily" becomes "pricing analysts can compare daily market prices in their dashboards without asking for a file."
-
-- **Output:** plain-English capability, before vs after, prerequisites (access, licence, training), limits
-- **Rule:** keeps the technical facts attached so the Fact-Checker can check the plain version against them
-
-### 3 · Desk Editor (Audience + Tier · Gate 1)
-
-Works out who is affected and how loudly to announce. Uses catalog lineage (which reports and teams use this data) and the directory (which departments those people sit in).
-
-- **Tiers:** 1 = whole company · 2 = specific departments · 3 = technical teams only
-- **Memory:** reads past corrections ("finance always wants a separate note")
-- **Gate 1:** lead approves the audiences and tier before any writing starts
-
-### 4a · Docs Researcher (Internal Docs · read)
-
-Retrieval (RAG) over the team's wiki, past announcements and glossary. Finds existing guides to link, the names people already use, and how similar launches were explained before.
-
-- **Tools:** Pinecone search over chunked internal docs
-- **Failure:** no match: notes that a how-to guide must be written from scratch
-
-### 4b · Policy Researcher (Policy + Access · read)
-
-Checks the launch against data and AI policies: who is allowed to see this data, whether it contains personal or restricted data, and what the safe-use rules are for an AI capability.
-
-- **Output:** allowed audiences, required caveats, the correct access-request route
-- **Why:** stops an all-staff email from promising data that only some roles can see
-
-### 4c · Use-Case Researcher (use cases · read)
-
-Writes two or three concrete "here's what you can do now" examples per audience, grounded in the reports and questions those teams already have.
-
-- **Output:** use cases per department, each tied to a real report or question
-
-### 5 · Assignment Editor (Comms Planner · Gate 2)
-
-Builds the plan: one core message, three supporting points, a "what's in it for you" line per audience, the channels for each tier, and the dates.
-
-- **Timeline:** T−5 preview to department heads · T−2 helpdesk briefed · T0 announce · T+3 training · T+14 adoption check
-- **Gate 2:** lead approves or edits the message, channels and dates before any content is written
-
-### 6 · Writers (Content Writers · draft only)
-
-One writer per piece, run in parallel. Which pieces get written depends on the tier. Every claim cites the fact sheet line it came from.
-
-- **Pieces:** all-staff email, Teams or Slack post, intranet news story, one-paragraph exec summary, how-to guide, FAQ, helpdesk brief, training invite
-
-### 7 · Fact-Checker (Critic · read)
-
-Checks each piece three ways: facts match the source docs, the language suits the audience, and nothing breaks policy. Also checks names, dates and links match across pieces.
-
-- **Examples:** "All-staff email says *schema* and *dbt model*" → too technical. "Says everyone can access it, but the policy check limits it to two departments" → wrong.
-- **Loop:** max 2 rewrites, then reaches Gate 3 with the problem highlighted
-
-### 8 · Publisher (Launch Ops · write)
-
-The only agent that changes anything, and only for items the lead approved at Gate 3. Shows a dry-run preview first.
-
-- **Actions:** publish the wiki how-to page, schedule the Teams post, create the all-staff email as a draft, book training and office hours, open follow-up tickets
-- **Safety:** email is created as a draft for a human to send; idempotency keys so a retry never posts twice
-
-### 9 · Archivist (Adoption + Memory · store)
-
-Saves the launch, the lead's edits and the final messages. At T+14 it reads adoption signals (page views, access requests, repeated questions) and drafts a follow-up or FAQ update for approval.
-
-- **Enables:** consistent voice, better audience guesses, and "third catalog update this quarter, so bundle it into a monthly digest"
-
-## State and memory
-
-### Run state (short-term)
-
-One state object per launch, checkpointed after every step. Lists filled by parallel agents use merge reducers so results don't overwrite each other.
-
-```text
-LaunchState
-  run_id, launch_type, go_live_date
-  sources        list[SourceDoc]
-  fact_sheet     FactSheet
-  capability     Capability
-  audiences      list[Audience]    # + tier, reason
-  research       Research          # docs, policy, use cases
-  plan           CommsPlan
-  pieces         dict[piece_id, Draft]
-  critic_reports dict[piece_id, Report]
-  approvals      list[Approval]    # gate, decision, note
-  actions_log    list[Action]
-  errors         list[ErrorNote]
-  retries        dict[step, int]
-  status
-```
-
-### Long-term memory (across launches)
-
-Kept in the LangGraph store and read at the start of each run.
-
-- **Launch history:** what was announced, to whom, and when
-- **Lead's corrections:** audience and tier changes at Gate 1, used as examples next time
-- **Voice and style:** edits made at Gate 3, summarised into style notes
-- **Glossary:** approved names for tools and datasets, and banned jargon per audience
-- **Adoption results:** which channels actually drove usage
+| Agent | Reads | Produces | When something's wrong |
+|---|---|---|---|
+| **Reporter** | Ticket, linked stories, FuelPulse commits, design doc | Fact sheet with sources | Missing go-live date or access route: asks the data team. GitHub down: retries 3 times, then asks for the ticket text |
+| **Beat Analyst** | Fact sheet | Plain-English capability, limits, technical facts kept alongside | Backup model if the main one fails |
+| **Desk Editor** | Capability, "who uses this", directory, past launches | Tier and audiences; contact details always from the directory | Directory down: works from the model's proposal |
+| **Docs Researcher** | Pinecone search, style guide, glossary | Related pages, approved names, the house style for writers | Pinecone down: keyword search |
+| **Policy Researcher** | Data access and AI safe-use policies | Allowed audiences, required caveats, access route; removes departments the policy excludes | Policy unreadable: narrows to the data team, "policy not confirmed" |
+| **Use-Case Researcher** | Capability, audiences | A concrete example per department | |
+| **Assignment Editor** | Everything above, past launches | Headline, core message, per-audience lines, pieces, timeline | Tier 1–2 plans always include the all-staff email |
+| **Writers** | Plan, fact sheet, policy, house style, Fact-Checker notes | One draft per piece | Backup model |
+| **Fact-Checker** | Draft, fact sheet, capability, policy, glossary | Problems with an exact quote; pass or fail | Rules from the glossary, data schedule and policy; then the model; findings with quotes not in the draft are dropped |
+| **Publisher** | Approved actions | Email draft, posts, wiki pages, invite, follow-up issue, label | A failed write is logged, never retried blindly; the rest still publish |
+| **Archivist** | Memory file (seeded with launch 1) | Notes for the Desk Editor, Assignment Editor and Writers; saves this launch | |
 
 ## Human approval gates
 
-| Gate | When | Lead sees | Lead can |
-|---|---|---|---|
-| Gate 1 · Audience | Before research and writing | Capability summary, audiences, tier, reasons | Approve, add or remove departments, change tier |
-| Gate 2 · Plan | Before writing | Core message, audience lines, channels, dates | Approve, edit any field, send back with a note |
-| Gate 3 · Publish | Before anything is posted | Each piece with Fact-Checker results, plus a dry run of every action | Approve per item, edit text, reject an action |
+| Gate | You see | You can |
+|---|---|---|
+| **1 · Audience** | What people can now do, the tier, each department with its tech level and reason | Change the tier, untick or add departments, approve, or send back with a note |
+| **2 · Plan** | Headline, core message, a line per audience, pieces, timeline, policy caveats and removals | Edit the headline and message, approve, or send back |
+| **3 · Publish** | Every draft with the Fact-Checker's verdict and what it caught earlier; every action before it runs | Edit any draft, untick actions, publish, or send everything back to the writers |
+
+Email is only ever saved as a draft; Newsroom has no way to send it.
+
+## State and memory
+
+- **Run state** (`LaunchState`): fact sheet, capability, audience plan, research, plan, drafts, Fact-Checker reports and history, approvals, planned actions, action log, errors. Fields filled by parallel agents use merge reducers. Checkpointed after every step in SQLite.
+- **Long-term memory** (Archivist): one JSON file of past launches with audiences, the editor-in-chief's corrections, adoption results and the most common question. It starts from `demo-company/memory/seed-launches.json`, so the first run already knows that FuelPulse launched on 18 November, that 212 people used it, and that everyone asked "can it show today's price?".
 
 ## When something breaks
 
-| Failure | What the agent does |
-|---|---|
-| A source system times out | Retries 3× with back-off, then continues with the other sources and asks the lead for the missing piece |
-| Key fact missing | Asks the data team one specific question (go-live date, access route) and waits |
-| Sources disagree | Shows both values to the lead instead of picking one |
-| Policy check fails or is unavailable | Narrows the audience to the data team and marks the plan "policy not confirmed" |
-| Model returns invalid output | Re-asks once with the validation error, then falls back to another model |
-| Fact-Checker still fails after 2 rewrites | Sends the piece to Gate 3 with the problem highlighted |
-| A publish action fails | Nothing is retried blindly; the lead sees the error and the action stays unticked |
-
-## Never does
-
-- Post, publish, send or book anything without Gate 3 approval
-- Send email itself (it creates drafts only)
-- Announce data to people the policy check excludes
-- Include personal data, credentials or connection details in any message
-- Claim something no source document supports
+| Failure | What happens | Shown with |
+|---|---|---|
+| GitHub (tickets) down | Retries 3 times with back-off, then asks you to paste the ticket | Demo controls |
+| Wiki or policies unavailable | Audience narrowed to the data team, marked "policy not confirmed" | Demo controls |
+| Pinecone down | Docs Researcher falls back to keyword search | Demo controls |
+| A key fact missing | Reporter asks the data team one specific question and waits | SharePoint launch |
+| Model returns invalid output | Re-asks once, then the backup model | Tests |
+| Every model down | Run ends as **failed** with the reason, nothing published | Tests, run view |
+| Draft still wrong after 2 rewrites | Reaches Gate 3 flagged | Tests |
+| A publish action fails | Logged; the other actions still publish | Demo controls |
 
 ## How we know it works
 
-**Results so far** (full report: [`docs/evals/results.md`](docs/evals/results.md), run with `backend/evals/run_evals.py`):
+Full report: [`docs/evals/results.md`](docs/evals/results.md), produced by `backend/evals/run_evals.py` (cases in `backend/evals/cases.py`).
 
 | What | Result |
 |---|---|
@@ -309,43 +173,86 @@ Kept in the LangGraph store and read at the start of each run.
 | Audience chosen correctly | 2 / 2 launches |
 | Actions published after Gate 3 | 21 / 21 |
 | Time and cost per launch, real models | about 2.5 minutes and $0.40 |
-| Automated tests (no network) | 86 passing, including every failure path |
+| Automated tests (no network, no keys) | 86 passing, including every failure path |
 
-**Targets:**
+Evaluating three Fact-Checker models (Mistral 5 Flash, Claude Haiku 5.5, GPT-6.1 Terra) showed all three raising the same false alarms, which pointed at the inputs, not the model. Giving the Fact-Checker the plain-English summary, approving "EIA" in the glossary, and saying which pieces need the full safe-use caveats fixed it.
 
-- **Main measure:** launch kit usable with light edits on 8 of 10 launches, in under 15 minutes
-- **Plain-language score:** all-staff pieces pass a reading-level and jargon check
-- **Fact-Checker catch rate:** plant wrong facts, jargon and policy breaks in drafts and check the Fact-Checker catches them
-- **Recovery:** scripted failures for each tool either finish the run or hand off cleanly
+## The demo company
 
-## Course build: data and boundaries
+Everything in `demo-company/` is fictional: **Ridgeline Freight Co.**, a regional freight company with about 370 staff and a seven-person data team. Emails use the reserved `ridgeline.example` domain.
 
-- **Fictional company.** A made-up mid-size company with invented tickets, design docs, policies, catalog entries and a staff directory. No real company documents or systems.
-- **Three demo launches:** a new market pricing data source, a file-sharing integration, and a new AI assistant capability.
-- **Mock connectors** with the same interface as real ones, so a real ticketing, wiki or chat connector could replace each later.
+- **Tickets:** GitHub Issues in this repo, labelled [`ridgeline`](../../issues?q=label%3Aridgeline) (drafts in `demo-company/issues/`, created by `scripts/seed_demo_issues.py`)
+- **Wiki:** Markdown design docs, data access and AI safe-use policies, glossary, style guide, past announcements
+- **Directory:** nine departments with tech levels, mailing lists and channels; 37 invented people
+- **Launches:** #1 FuelPulse dashboard (announced last month, in memory) · **#2 Ask FuelPulse** (the main demo) · #3 SharePoint file integration (missing facts and restricted data, for the failure demo)
 
-## Open decisions
+FuelPulse is real: it's my Week 1 and Week 2 project. The Ask FuelPulse tickets link to its actual commits, which the Reporter reads (from the ticket links offline, or from GitHub with `NEWSROOM_OFFLINE=false`).
 
-- **Main LLM provider**, and whether the Fact-Checker uses Nebius or a second provider
-- **Chat channel in the demo:** Teams-style or Slack-style post format
-- **Stretch goal:** after launch, a Q&A helper that answers staff questions from the launch kit
+## Run it
 
-## Run locally
-
-Needs Python 3.11+ and Node 20+. Steps 1–6 of the build run without any API keys.
+Needs Python 3.11+ and Node 20+.
 
 ```bash
-# Backend: http://127.0.0.1:8000/api/health
+# Backend
 cd backend
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/pytest
+.venv/bin/pytest                                 # 86 tests, no keys needed
 .venv/bin/uvicorn main:app --port 8000
 
-# Frontend: http://localhost:5173 (second terminal)
+# Frontend (second terminal): http://localhost:5173
 cd frontend
 npm install
 npm run dev
 ```
 
-From step 7, copy `.env.example` to `backend/.env` and fill in your own keys. `backend/.env` is gitignored.
+**Without keys** it runs on the placeholder model and a simulated GitHub: free and offline.
+
+**With real models**, copy `.env.example` to `backend/.env` and set:
+
+```bash
+NEWSROOM_MODELS=openrouter
+OPENROUTER_API_KEY=...
+PINECONE_API_KEY=...
+```
+
+Then index the wiki once: `.venv/bin/python scripts/index_wiki.py`.
+
+Other tools:
+
+- Terminal run with each gate in the console: `.venv/bin/python scripts/run_launch.py --issue 2` (add `--auto` or `--break github`)
+- Evaluation: `.venv/bin/python -m evals.run_evals` (free) or `--live` (about $1)
+
+## Project layout
+
+```text
+backend/
+  main.py                 API entry point
+  connectors/             tools: GitHub, wiki, Pinecone search, directory, outbox; failure switches
+  newsroom/
+    agents/               the nine agents
+    graph.py              LangGraph flow and the Managing Editor's routing
+    llm.py                OpenRouter and placeholder models
+    api.py, service.py    runs API, live trace, release watcher
+    runner.py             start / pause / resume, SQLite checkpoints
+  evals/                  evaluation cases and runner
+  scripts/                run_launch.py, index_wiki.py
+  tests/                  86 tests
+frontend/src/             React app
+demo-company/             the fictional company
+docs/                     design page, diagrams, screenshots, evaluation, submission
+```
+
+## Design vs. build
+
+The [design page](docs/architecture.html) was written first. For the course build:
+
+| Design | Built |
+|---|---|
+| Jira tickets | GitHub Issues labelled `ridgeline` |
+| Confluence wiki | Markdown files in `demo-company/wiki/` |
+| Data catalog lineage for audiences | Skipped; the Desk Editor uses the directory and each design doc's "Who uses this" |
+| Nebius for classification | All models through OpenRouter (Nebius was optional in the course) |
+| Teams, email, calendar | A local outbox the app shows as the company's systems; email is draft-only |
+| LangSmith tracing | The app's live trace and the evaluation runner |
+| T+14 adoption follow-up drafts | The Publisher files a follow-up ticket; drafting the follow-up is future work |

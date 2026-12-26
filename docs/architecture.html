@@ -293,8 +293,8 @@ ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70ch; }
       <text x="694" y="235" font-size="12.5" font-weight="600" fill="#1d2a33">Checkpointer (SQLite)</text>
       <text x="694" y="251" font-size="11" fill="#5b6b75">run state per thread, for pause + resume</text>
       <rect x="680" y="270" width="280" height="42" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
-      <text x="694" y="289" font-size="12.5" font-weight="600" fill="#1d2a33">Long-term store</text>
-      <text x="694" y="305" font-size="11" fill="#5b6b75">past launches, lead's edits, glossary, voice</text>
+      <text x="694" y="289" font-size="12.5" font-weight="600" fill="#1d2a33">Archivist memory (JSON + seed)</text>
+      <text x="694" y="305" font-size="11" fill="#5b6b75">past launches, editor corrections, adoption</text>
       <g stroke="#1d2a33" stroke-width="1.3" marker-end="url(#ah2)">
         <line x1="600" y1="237" x2="678" y2="237"/>
         <line x1="600" y1="291" x2="678" y2="291"/>
@@ -316,29 +316,29 @@ ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70ch; }
       <rect x="40" y="352" width="230" height="130" rx="5" fill="#e4f2f3" stroke="#0f6e78" stroke-width="1.3"/>
       <text x="54" y="374" font-size="12.5" font-weight="600" fill="#0f6e78">Read tools</text>
       <g font-size="11.5" fill="#1d2a33">
-        <text x="54" y="396">Tickets: the launch epic</text>
-        <text x="54" y="414">Wiki: design docs, policies</text>
-        <text x="54" y="432">GitHub: pull requests</text>
-        <text x="54" y="450">Data catalog: owners, lineage</text>
+        <text x="54" y="396">GitHub Issues: launch tickets</text>
+        <text x="54" y="414">Wiki (Markdown): docs, policies</text>
+        <text x="54" y="432">GitHub: FuelPulse commits</text>
+        <text x="54" y="450">Pinecone: wiki search</text>
         <text x="54" y="468">Directory: departments, roles</text>
       </g>
       <rect x="290" y="352" width="270" height="130" rx="5" fill="#fbe9e4" stroke="#b8452f" stroke-width="1.3"/>
       <text x="304" y="374" font-size="12.5" font-weight="600" fill="#b8452f">Write tools (need approval)</text>
       <g font-size="11.5" fill="#1d2a33">
         <text x="304" y="396">Wiki: publish how-to + FAQ page</text>
-        <text x="304" y="414">Teams / Slack: schedule the post</text>
+        <text x="304" y="414">Teams: channel posts</text>
         <text x="304" y="432">Email: create all-staff draft</text>
         <text x="304" y="450">Calendar: training + office hours</text>
-        <text x="304" y="468">Tickets: follow-up tasks</text>
+        <text x="304" y="468">GitHub: follow-up issue + label</text>
       </g>
       <rect x="580" y="352" width="380" height="130" rx="5" fill="#ffffff" stroke="#1d2a33" stroke-width="1.3"/>
-      <text x="594" y="374" font-size="12.5" font-weight="600" fill="#1d2a33">Models + tracing</text>
+      <text x="594" y="374" font-size="12.5" font-weight="600" fill="#1d2a33">Models (OpenRouter)</text>
       <g font-size="11.5" fill="#1d2a33">
-        <text x="594" y="396">Nebius Token Factory: classify, score audiences</text>
-        <text x="594" y="414">Main LLM: plan, research synthesis, writing</text>
-        <text x="594" y="432">Fact-Checker: a different model from the writers</text>
-        <text x="594" y="450">Embeddings + Pinecone: internal docs search</text>
-        <text x="594" y="468">LangSmith: traces for every run + evals</text>
+        <text x="594" y="396">Claude Sonnet 5.6: plan, research, writing</text>
+        <text x="594" y="414">Claude Haiku 5.5: audience scoring, backup</text>
+        <text x="594" y="432">Mistral 5 Flash: Fact-Checker (other family)</text>
+        <text x="594" y="450">Embeddings: text-embedding-3-small</text>
+        <text x="594" y="468">All through OpenRouter · evals in backend/evals</text>
       </g>
     </svg>
     </div>
