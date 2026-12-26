@@ -72,7 +72,7 @@ def intake_agent(state: LaunchState, deps: Deps) -> dict:
             errors += handled(failed.notes, "fallback")
 
     fact_sheet, notes = ask_model(
-        deps, "intake", ["main", "nebius"], "intake",
+        deps, "intake", ["main", "fast"], "intake",
         prompt(
             "Reporter",
             "Write a fact sheet for this launch using only the sources below. Leave go_live_date or how_to_access "

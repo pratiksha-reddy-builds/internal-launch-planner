@@ -11,7 +11,8 @@ from connectors.local_github import LocalGitHub
 from connectors.outbox import OutboxConnector
 from connectors.settings import Settings
 from connectors.wiki import WikiConnector
-from newsroom.llm import PlaceholderModel, StructuredModel
+from connectors.wiki_search import WikiSearchConnector
+from newsroom.llm import StructuredModel, build_models
 from newsroom.memory import MemoryStore
 
 
@@ -26,6 +27,7 @@ class Deps:
     models: dict[str, StructuredModel]
     sleep: Callable[[float], None] = time.sleep
     local_github: LocalGitHub | None = field(default=None, repr=False)
+    wiki_search: WikiSearchConnector | None = None  # Pinecone; None means keyword search only
 
 
 def build_deps(settings: Settings, *, offline: bool = True, sleep: Callable[[float], None] = time.sleep) -> Deps:
@@ -38,7 +40,8 @@ def build_deps(settings: Settings, *, offline: bool = True, sleep: Callable[[flo
         directory=DirectoryConnector(settings),
         outbox=OutboxConnector(settings),
         memory=MemoryStore(settings.memory_file),
-        models={role: PlaceholderModel(name=f"placeholder-{role}") for role in ("main", "nebius", "critic")},
+        models=build_models(settings),
         sleep=sleep,
         local_github=local,
+        wiki_search=WikiSearchConnector(settings) if settings.pinecone_api_key and settings.openrouter_api_key else None,
     )

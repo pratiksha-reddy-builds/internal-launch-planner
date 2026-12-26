@@ -52,6 +52,7 @@ class LaunchState(TypedDict, total=False):
 
     # Researchers (run in parallel)
     docs_research: DocsFinding
+    house_style: str  # style guide + glossary text, for the Assignment Editor and Writers
     policy_research: PolicyFinding
     use_cases: Annotated[list[UseCase], operator.add]
 

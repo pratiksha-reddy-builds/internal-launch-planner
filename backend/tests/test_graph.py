@@ -148,3 +148,31 @@ def test_failed_write_is_logged_and_others_still_publish(runner):
     log = {entry.action_id: entry for entry in view.state["actions_log"]}
     assert log["email"].error and not log["email"].result
     assert log["wiki-how-to"].result
+
+
+def test_fact_checker_only_rechecks_drafts_that_changed(runner, deps):
+    run_to_end(runner, 2)
+    critic_calls = [call for call in deps.models["critic"].calls if call[0] == "critic"]
+    # 7 first drafts, then only the 2 rewritten ones (email and Teams post).
+    assert len(critic_calls) == 9
+
+
+def test_run_fails_cleanly_when_every_model_fails(runner, deps):
+    for role in ("main", "fast"):
+        deps.models[role].invalid_output_for.add("capability")
+    view = runner.start(2, run_id="all-models-down")
+    assert view.state["status"].value == "failed"
+    assert view.waiting_for is None
+    assert view.state["errors"][-1].step == "run"
+    assert "AI model unavailable" in view.state["errors"][-1].reason
+
+
+def test_plan_always_includes_the_email_for_department_launches(runner, monkeypatch):
+    responses = dict(placeholder_responses.RESPONSES)
+    plan = dict(responses[("planner", "ask-fuelpulse")])
+    plan["pieces"] = ["teams_post", "faq"]  # a model that forgets the email
+    responses[("planner", "ask-fuelpulse")] = plan
+    monkeypatch.setattr("newsroom.llm.RESPONSES", responses)
+    view = runner.start(2, run_id="email-check")
+    view = runner.resume(view.run_id, {"decision": "approve"})  # Gate 1
+    assert [p.value for p in view.state["plan"].pieces] == ["all_staff_email", "teams_post", "faq"]

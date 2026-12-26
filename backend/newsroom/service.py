@@ -58,7 +58,11 @@ class LaunchService:
     def _work(self, run_id: str, action) -> None:
         try:
             view: RunView = action(lambda node, update: self.events.step(run_id, node, update))
-            if view.done:
+            status = view.state.get("status")
+            if getattr(status, "value", status) == "failed":
+                reason = view.state["errors"][-1].reason if view.state.get("errors") else "unknown error"
+                self.events.add(run_id, {"type": "failed", "reason": reason})
+            elif view.done:
                 self.events.add(run_id, {"type": "done"})
             else:
                 self.events.add(run_id, {"type": "waiting", "waiting_for": view.waiting_for})

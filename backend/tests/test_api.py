@@ -145,3 +145,17 @@ def test_run_is_reported_as_starting_before_its_first_step_is_saved(client):
     assert run["done"] is False
     assert run["waiting_for"] is None
     assert run["state"]["issue_number"] == 2
+
+
+def test_failed_run_shows_as_failed_in_trace_and_list(client):
+    service = client.app.state.service
+    for role in ("main", "fast"):
+        service.deps.models[role].invalid_output_for.add("capability")
+    run_id = start(client)
+    run = wait_until_paused(client, run_id)
+    assert run["state"]["status"] == "failed"
+    with client.stream("GET", f"/api/runs/{run_id}/stream") as response:
+        events = [json.loads(l.removeprefix("data: ")) for l in response.iter_lines() if l.startswith("data: ")]
+    assert events[-1]["type"] == "failed"
+    assert client.get("/api/runs").json()[0]["status"] == "failed"
+    assert client.post(f"/api/runs/{run_id}/resume", json={"answer": {"decision": "approve"}}).status_code == 409

@@ -25,7 +25,7 @@ class WikiPage(BaseModel):
 class SearchHit(BaseModel):
     path: str
     title: str
-    score: int
+    score: float
     snippet: str
 
 

@@ -46,7 +46,7 @@ def describe(node: str, update: dict) -> str:
     if node in ("gate_1", "gate_2", "gate_3") and update.get("approvals"):
         return f"Decision: {update['approvals'][-1].decision}"
     if node == "docs_research":
-        return "Found related wiki pages and approved names"
+        return "Found related wiki pages, approved names and the house style"
     if node == "policy_research" and "policy_research" in update:
         finding = update["policy_research"]
         if finding.removed_departments:

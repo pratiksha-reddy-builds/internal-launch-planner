@@ -6,6 +6,7 @@ import { Button, Card, ErrorBanner, Label, Toggle } from '../ui'
 const TOOLS: { id: string; name: string; group: 'read' | 'write'; effect: string }[] = [
   { id: 'github', name: 'Tickets (GitHub)', group: 'read', effect: 'The Reporter retries three times, then asks you to paste the ticket.' },
   { id: 'wiki', name: 'Wiki', group: 'read', effect: 'Design docs and policies can’t be read: the audience is narrowed to the data team and marked “policy not confirmed”.' },
+  { id: 'wiki_search', name: 'Wiki search (Pinecone)', group: 'read', effect: 'The Docs Researcher falls back to keyword search over the wiki.' },
   { id: 'directory', name: 'Staff directory', group: 'read', effect: 'The Desk Editor works from the model’s proposal without directory details.' },
   { id: 'email', name: 'Email drafts', group: 'write', effect: 'The email action fails at publish time; everything else still publishes.' },
   { id: 'teams', name: 'Teams', group: 'write', effect: 'Teams posts fail at publish time and are logged.' },

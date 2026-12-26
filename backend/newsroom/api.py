@@ -19,7 +19,7 @@ from newsroom.deps import build_deps
 from newsroom.runner import LaunchRunner, RunView, sqlite_checkpointer
 from newsroom.service import LaunchService, RunIndex
 
-SWITCHABLE = ["github", "wiki", "directory", "wiki_publish", "teams", "email", "calendar", "github_write"]
+SWITCHABLE = ["github", "wiki", "wiki_search", "directory", "wiki_publish", "teams", "email", "calendar", "github_write"]
 
 
 class StartRun(BaseModel):

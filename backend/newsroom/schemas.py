@@ -151,12 +151,27 @@ class Draft(BaseModel):
     revision: int = 0
 
 
+class WriterOutput(BaseModel):
+    """What a Writer's model fills in; the piece type and revision are added by the code."""
+
+    audience: str
+    title: str
+    body: str
+    citations: list[str] = []
+
+
 class Problem(BaseModel):
     kind: Literal["fact", "jargon", "policy", "consistency", "style"]
     severity: Literal["blocker", "warning"]
     quote: str
     explanation: str
     fix: str
+
+
+class CriticFindings(BaseModel):
+    """What the Fact-Checker's model fills in; the verdict is worked out by the code."""
+
+    problems: list[Problem] = []
 
 
 class CriticReport(BaseModel):

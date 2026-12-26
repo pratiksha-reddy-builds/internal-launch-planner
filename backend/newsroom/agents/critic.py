@@ -14,7 +14,7 @@ from newsroom.agents.common import ToolCallFailed, ask_model, call_tool, handled
 from newsroom.agents.writers import writer_sends
 from newsroom.deps import Deps
 from newsroom.llm import ModelOutputError
-from newsroom.schemas import CriticReport, Draft, ErrorNote, PieceType, Problem
+from newsroom.schemas import CriticFindings, CriticReport, Draft, ErrorNote, PieceType, Problem
 from newsroom.state import LaunchState
 
 MAX_REWRITES = 2
@@ -116,7 +116,10 @@ def critic_agent(state: LaunchState, deps: Deps) -> dict:
         errors += handled(failed.notes, "fallback")
 
     reports = {}
+    previous = state.get("critic_reports", {})
     for key, draft in state.get("drafts", {}).items():
+        if key in previous and previous[key].revision == draft.revision:
+            continue  # unchanged since it was last checked
         problems = rule_checks(draft, state, glossary, levels)
         try:
             model_report, notes = ask_model(
@@ -127,7 +130,7 @@ def critic_agent(state: LaunchState, deps: Deps) -> dict:
                     "jargon for the audience and anything that breaks policy.",
                     draft=draft, fact_sheet=state["fact_sheet"], policy=state["policy_research"],
                 ),
-                CriticReport,
+                CriticFindings,
                 {"launch_key": state["launch_key"], "piece": key},
             )
             errors += notes

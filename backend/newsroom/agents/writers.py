@@ -9,7 +9,7 @@ from langgraph.types import Send
 
 from newsroom.agents.common import ask_model, prompt
 from newsroom.deps import Deps
-from newsroom.schemas import Draft, PieceType
+from newsroom.schemas import Draft, PieceType, WriterOutput
 from newsroom.state import LaunchState
 
 
@@ -32,6 +32,7 @@ def writer_sends(state: LaunchState, pieces: list[str], feedback: dict[str, list
         "audience_plan": state["audience_plan"].model_dump(mode="json"),
         "policy": state["policy_research"].model_dump(mode="json"),
         "past_launches": state.get("memory_notes", []),
+        "house_style": state.get("house_style", ""),
     }
     return [
         Send("write_piece", WriterTask(
@@ -48,7 +49,7 @@ def writer_sends(state: LaunchState, pieces: list[str], feedback: dict[str, list
 def writer_agent(task: WriterTask, deps: Deps) -> dict:
     piece = PieceType(task["piece"])
     draft, notes = ask_model(
-        deps, f"writer:{piece.value}", ["main"], "writer",
+        deps, f"writer:{piece.value}", ["main", "fast"], "writer",
         prompt(
             "Writer",
             f"Write the {piece.value.replace('_', ' ')} for this launch. Follow the style guide, use approved names, "
@@ -56,8 +57,8 @@ def writer_agent(task: WriterTask, deps: Deps) -> dict:
             + ("\n\nFix these problems from the Fact-Checker:\n- " + "\n- ".join(task["feedback"]) if task["feedback"] else ""),
             **task["inputs"],
         ),
-        Draft,
+        WriterOutput,
         {"launch_key": task["launch_key"], "piece": piece.value, "revision": task["revision"]},
     )
-    draft = draft.model_copy(update={"piece": piece, "revision": task["revision"]})
+    draft = Draft(piece=piece, revision=task["revision"], **draft.model_dump())
     return {"drafts": {piece.value: draft}, "errors": notes}

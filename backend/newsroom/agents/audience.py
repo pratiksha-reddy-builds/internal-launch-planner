@@ -31,7 +31,7 @@ def audience_agent(state: LaunchState, deps: Deps) -> dict:
         errors += handled(failed.notes, "fallback")
 
     plan, notes = ask_model(
-        deps, "audience", ["nebius", "main"], "audience",
+        deps, "audience", ["fast", "main"], "audience",
         prompt(
             "Desk Editor",
             "Choose the departments that need to hear about this launch and a tier: 1 = whole company, "

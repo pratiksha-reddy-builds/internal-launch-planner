@@ -84,7 +84,8 @@ export default function RunPage({ runId }: { runId: string }) {
 
   const { state, waiting_for: waiting } = run
   const fact = state.fact_sheet
-  const working = streaming || run.busy
+  const failed = state.status === 'failed'
+  const working = (streaming || run.busy) && !failed
 
   return (
     <div className="space-y-6">
@@ -135,14 +136,22 @@ export default function RunPage({ runId }: { runId: string }) {
           {waiting?.type === 'questions' && <QuestionsCard waiting={waiting} onSubmit={submit} />}
           {waiting?.type === 'ticket_unavailable' && <TicketCard waiting={waiting} onSubmit={submit} />}
 
-          {!waiting && !run.done && (
+          {failed && (
+            <Card className="border-write/40 px-5 py-5 text-sm">
+              <p className="font-semibold text-write">This run stopped</p>
+              <p className="mt-1 text-ink/80">{state.errors?.[state.errors.length - 1]?.reason}</p>
+              <p className="mt-2 text-muted">Nothing was published. Start the launch again once the problem is fixed.</p>
+            </Card>
+          )}
+
+          {!waiting && !run.done && !failed && (
             <Card className="flex items-center gap-3 px-5 py-6 text-sm text-muted">
               <Loader2 className="h-5 w-5 animate-spin text-agent" />
               The newsroom is working. Your next decision will appear here.
             </Card>
           )}
 
-          {run.done && state.drafts && <LaunchKit drafts={state.drafts} actions={state.actions_log ?? []} />}
+          {run.done && !failed && state.drafts && <LaunchKit drafts={state.drafts} actions={state.actions_log ?? []} />}
 
           {fact && (
             <Card>

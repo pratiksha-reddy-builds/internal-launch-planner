@@ -23,6 +23,8 @@ from connectors import base as connector_base
 from newsroom import schemas
 from newsroom.deps import Deps
 from newsroom.graph import build_graph
+from newsroom.llm import ModelOutputError
+from newsroom.schemas import ErrorNote, RunStatus
 
 
 def _checkpoint_types() -> list[tuple[str, str]]:
@@ -78,10 +80,26 @@ class LaunchRunner:
         )
 
     def _stream(self, graph_input, run_id: str, on_step: Callable[[str, dict], None] | None) -> RunView:
-        for node, update in self.stream_steps(graph_input, run_id):
-            if on_step:
-                on_step(node, update)
+        try:
+            for node, update in self.stream_steps(graph_input, run_id):
+                if on_step:
+                    on_step(node, update)
+        except ModelOutputError as exc:
+            self._mark_failed(run_id, str(exc))
         return self.view(run_id)
+
+    def _mark_failed(self, run_id: str, reason: str) -> None:
+        """Every model for a step failed: end the run as failed, with the reason, instead of crashing.
+
+        The update is applied as if from the last node, so the run has nothing left to do and
+        can't be resumed; a failed run is started again rather than continued.
+        """
+        self.graph.update_state(
+            self._config(run_id),
+            {"status": RunStatus.FAILED,
+             "errors": [ErrorNote(step="run", reason=f"AI model unavailable: {reason[:500]}", handled_by="stopped")]},
+            as_node="archive",
+        )
 
     def stream_steps(self, graph_input, run_id: str) -> Iterator[tuple[str, dict]]:
         """Yield (node name, state update) as each step finishes, until the run pauses or ends."""

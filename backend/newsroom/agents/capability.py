@@ -9,7 +9,7 @@ from newsroom.state import LaunchState
 
 def capability_agent(state: LaunchState, deps: Deps) -> dict:
     capability, notes = ask_model(
-        deps, "capability", ["main", "nebius"], "capability",
+        deps, "capability", ["main", "fast"], "capability",
         prompt(
             "Beat Analyst",
             "Explain in plain English what people can do now that they couldn't before. Keep every limit. "
